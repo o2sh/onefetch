@@ -89,6 +89,10 @@ By default, onefetch only displays `programming` and `markup` languages. Languag
 onefetch --language-types programming markup prose data
 ```
 
+### Why is the lines of code count lower than expected?
+
+Onefetch counts only lines of code. Blank lines and comments are not counted, so the total can be well below what `wc -l` reports.
+
 ### Why do duplicate authors appear?
 
 Onefetch reads authors from the Git history. If the same person committed with different names or emails, they may appear more than once.
