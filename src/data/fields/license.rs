@@ -59,10 +59,22 @@ impl Detector {
         let matched = self.store.analyze(&TextData::from(text));
 
         if matched.score >= MIN_THRESHOLD {
-            Some(matched.name.into())
+            Some(self.names(matched.name))
         } else {
             None
         }
+    }
+
+    // Askalono groups licenses with identical texts as aliases of one another,
+    // such as GPL-3.0-only and GPL-3.0-or-later, which only differ in the
+    // headers recommended for source files. The license file alone cannot tell
+    // them apart, so report all of them instead of picking an arbitrary one.
+    fn names(&self, name: &str) -> String {
+        let mut names = vec![name];
+        if let Ok(aliases) = self.store.aliases(name) {
+            names.extend(aliases.iter().map(String::as_str));
+        }
+        names.join(" | ")
     }
 }
 
@@ -103,6 +115,17 @@ mod test {
             assert!(is_license_file(file_name));
         }
         assert!(!is_license_file("NOT_LICENSE"));
+    }
+
+    #[test]
+    fn test_license_aliases_are_reported() -> Result<()> {
+        let detector = Detector::new()?;
+        assert_eq!(
+            detector.names("GPL-3.0-only"),
+            "GPL-3.0-only | GPL-3.0-or-later"
+        );
+        assert_eq!(detector.names("MIT"), "MIT");
+        Ok(())
     }
 
     #[test]
