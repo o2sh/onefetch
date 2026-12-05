@@ -42,7 +42,7 @@ pub struct Config {
     pub image_protocol: Option<ImageProtocol>,
     pub color_resolution: Option<usize>,
     // VISUALS
-    pub no_color_palette: bool,
+    pub no_color_blocks: bool,
     pub no_art: bool,
     pub nerd_fonts: bool,
     // DEVELOPER

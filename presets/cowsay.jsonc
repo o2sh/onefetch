@@ -46,7 +46,7 @@
     // "color-resolution": 64,
 
     // VISUALS
-    "no-color-palette": false,
+    "no-color-blocks": false,
     "no-art": false,
     "nerd-fonts": false
 

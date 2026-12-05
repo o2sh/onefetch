@@ -89,7 +89,7 @@ the right.
 render/
   mod.rs       RenderOptions
   printer.rs   picks the output, puts the ascii art or image beside the info, writes it
-  info.rs      the info: title, "Key: value" lines, palette row
+  info.rs      the info: title, "Key: value" lines, color blocks
   fields/      the value lines of each field (FieldView), mirroring data/fields/
   format.rs    numbers and dates (--number-separator, --iso-time)
   ascii.rs     ascii art template -> lines

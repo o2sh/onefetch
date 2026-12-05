@@ -23,7 +23,7 @@ pub enum Style {
     LanguageBar(LanguageEntry),
     /// The bars of the activity field.
     Sparkline,
-    /// The palette row: the n-th of the 8 standard terminal colors.
+    /// The color blocks: the n-th of the 8 standard terminal colors.
     Palette(usize),
     Plain,
 }

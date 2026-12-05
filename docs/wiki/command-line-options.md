@@ -123,8 +123,8 @@ IMAGE:
           [possible values: 16, 32, 64, 128, 256]
 
 VISUALS:
-      --no-color-palette
-          Hides the color palette
+      --no-color-blocks
+          Hides the color blocks
 
       --no-art
           Hides the ascii art or image if provided

@@ -12,9 +12,9 @@ pub fn info_lines(info: &Info, options: &RenderOptions) -> Vec<Line> {
     for field in &info.info_fields {
         lines.extend(field_lines(view(field), options));
     }
-    if !options.no_color_palette {
+    if !options.no_color_blocks {
         lines.push(Line::default());
-        lines.push(palette_line());
+        lines.push(color_blocks_line());
     }
     lines
 }
@@ -73,7 +73,7 @@ fn field_lines(field: &dyn FieldView, options: &RenderOptions) -> Vec<Line> {
 }
 
 /// The 8 standard terminal colors.
-fn palette_line() -> Line {
+fn color_blocks_line() -> Line {
     (0..8)
         .map(|index| Segment::new("   ", Style::Palette(index)))
         .collect::<Vec<_>>()

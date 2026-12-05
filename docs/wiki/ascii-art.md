@@ -29,6 +29,6 @@ This is the format onefetch uses for its ASCII art files.
 
 - You can use `{0}` to `{X}`to color the ascii, with X > 0.
 - You can pass the flag `-c, --ascii-colors 2 5 ...` to set your own colors.
-    - Look at the color palette to know the color order
+    - Look at the color blocks to know the color order
 
 ![](https://i.imgur.com/NFT4WL4.png)
