@@ -1,6 +1,6 @@
 use super::fields::activity::Activity;
 use super::fields::authors::Authors;
-use super::fields::churn::Churn;
+use super::fields::churn::{Churn, ChurnPair};
 use super::fields::commits::Commits;
 use super::fields::contributors::Contributors;
 use super::fields::created::Created;
@@ -22,7 +22,6 @@ use super::manifest::Manifest;
 use super::title::Title;
 use super::{Info, InfoOptions};
 use crate::data::git::LatestTag;
-use crate::data::git::churn::ChurnPair;
 use crate::data::git::metrics::GitMetrics;
 use crate::dates;
 use crate::language::Language;

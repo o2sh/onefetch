@@ -1,7 +1,7 @@
 use self::builder::InfoBuilder;
+use self::fields::churn::compute_churn;
 use self::git::{
-    compute_churn, get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph,
-    uses_reftables,
+    get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph, uses_reftables,
 };
 use self::manifest::get_manifest;
 use self::title::Title;
