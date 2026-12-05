@@ -7,7 +7,6 @@ pub struct GitMetrics {
     pub number_of_commits_by_identity: HashMap<Identity, usize>,
     pub total_number_of_authors: usize,
     pub total_number_of_commits: usize,
-    /// The commits churn covers: the most recent counted ones, newest first.
     pub churn_commit_ids: Vec<ObjectId>,
     pub commit_times: Vec<gix::date::SecondsSinceUnixEpoch>,
     pub time_of_most_recent_commit: gix::date::Time,

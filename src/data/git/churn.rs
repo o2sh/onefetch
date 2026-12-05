@@ -9,9 +9,6 @@ use std::collections::HashMap;
 type NumberOfCommitsByFilepath = HashMap<BString, usize>;
 pub(crate) type ChurnPair = (NumberOfCommitsByFilepath, usize);
 
-/// Diffs each commit against its parent and counts the commits that changed
-/// each file. Returns those counts and the number of commits diffed: commits
-/// whose trees are missing, as in a partial clone, are skipped.
 pub(crate) fn compute_churn(repo: &gix::Repository, commit_ids: &[ObjectId]) -> Result<ChurnPair> {
     let mut number_of_commits_by_file_path = NumberOfCommitsByFilepath::new();
     let mut diffs_computed = 0;
