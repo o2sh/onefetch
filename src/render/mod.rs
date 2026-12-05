@@ -51,7 +51,7 @@ pub struct RenderOptions {
     pub iso_time: bool,
     pub true_color: bool,
     pub nerd_fonts: bool,
-    pub no_color_palette: bool,
+    pub no_color_blocks: bool,
 }
 
 /// The CLI defaults, except that true colors are off since `--true-color auto`
@@ -73,7 +73,7 @@ impl Default for RenderOptions {
             iso_time: false,
             true_color: false,
             nerd_fonts: false,
-            no_color_palette: false,
+            no_color_blocks: false,
         }
     }
 }

@@ -95,7 +95,7 @@ pub fn new(cli: Cli, config: Config) -> Result<(InfoOptions, RenderOptions)> {
             When::Auto => is_truecolor_terminal(),
         },
         nerd_fonts: visuals.nerd_fonts || config.nerd_fonts,
-        no_color_palette: visuals.no_color_palette || config.no_color_palette,
+        no_color_blocks: visuals.no_color_blocks || config.no_color_blocks,
     };
     Ok((info_options, render_options))
 }

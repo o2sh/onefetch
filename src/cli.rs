@@ -197,9 +197,9 @@ pub struct TextFormattingArgs {
 #[derive(Clone, Debug, Args, PartialEq, Eq, Default)]
 #[command(next_help_heading = "VISUALS")]
 pub struct VisualsArgs {
-    /// Hides the color palette
+    /// Hides the color blocks
     #[arg(long)]
-    pub no_color_palette: bool,
+    pub no_color_blocks: bool,
     /// Hides the ascii art or image if provided
     #[arg(long)]
     pub no_art: bool,
