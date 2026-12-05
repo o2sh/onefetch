@@ -49,6 +49,7 @@ gix = { version = "0.91.0", default-features = false, features = [
     "index",
     "status",
     "sha1",
+    "sha256",
     "anyhow",
 ] }
 human-panic = "2.0.8"
