@@ -71,6 +71,10 @@ time-humanize = { version = "0.1.3", features = ["time"] }
 tokei = "15.0.0"
 toml = "1.2.2"
 
+[features]
+default = []
+sha256 = ["gix/sha256"]
+
 [dev-dependencies]
 criterion = "0.8.2"
 gix-testtools = { version = "0.23.0", features = ["sha1"] }
