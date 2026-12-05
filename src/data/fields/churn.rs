@@ -21,13 +21,13 @@ impl FileChurn {
 #[derive(Serialize)]
 pub struct Churn {
     pub file_churns: Vec<FileChurn>,
-    pub churn_pool_size: usize,
+    pub number_of_commits_diffed: usize,
 }
 
 impl Churn {
     pub fn new(
         number_of_commits_by_file_path: &HashMap<BString, usize>,
-        churn_pool_size: usize,
+        number_of_commits_diffed: usize,
         number_of_file_churns_to_display: usize,
     ) -> Self {
         Self {
@@ -35,7 +35,7 @@ impl Churn {
                 number_of_commits_by_file_path,
                 number_of_file_churns_to_display,
             ),
-            churn_pool_size,
+            number_of_commits_diffed,
         }
     }
 }
@@ -46,8 +46,9 @@ fn compute_file_churns(
 ) -> Vec<FileChurn> {
     let mut number_of_commits_by_file_path_sorted = Vec::from_iter(number_of_commits_by_file_path);
 
-    number_of_commits_by_file_path_sorted
-        .sort_by(|(_, a_count), (_, b_count)| b_count.cmp(a_count));
+    number_of_commits_by_file_path_sorted.sort_by(|(a_path, a_count), (b_path, b_count)| {
+        b_count.cmp(a_count).then_with(|| a_path.cmp(b_path))
+    });
 
     number_of_commits_by_file_path_sorted
         .into_iter()
@@ -79,6 +80,23 @@ mod tests {
             FileChurn::new(String::from("foo/x/y/file.txt"), 70),
             FileChurn::new(String::from("foo/x/file.txt"), 10),
             FileChurn::new(String::from("path/to/file4.txt"), 7),
+        ];
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn test_compute_file_churns_breaks_ties_by_path() {
+        let number_of_commits_by_file_path: HashMap<BString, usize> =
+            ["c.rs", "a.rs", "b.rs", "d.rs"]
+                .into_iter()
+                .map(|path| (path.into(), 4))
+                .collect();
+
+        let actual = compute_file_churns(&number_of_commits_by_file_path, 3);
+        let expected = vec![
+            FileChurn::new(String::from("a.rs"), 4),
+            FileChurn::new(String::from("b.rs"), 4),
+            FileChurn::new(String::from("c.rs"), 4),
         ];
         assert_eq!(actual, expected);
     }

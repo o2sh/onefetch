@@ -22,6 +22,7 @@ use super::manifest::Manifest;
 use super::title::Title;
 use super::{Info, InfoOptions};
 use crate::data::git::LatestTag;
+use crate::data::git::churn::ChurnPair;
 use crate::data::git::metrics::GitMetrics;
 use crate::dates;
 use crate::language::Language;
@@ -212,15 +213,12 @@ impl InfoBuilder {
         self
     }
 
-    pub fn churn(
-        mut self,
-        git_metrics: &GitMetrics,
-        number_of_file_churns_to_display: usize,
-    ) -> Self {
+    pub fn churn(mut self, churn: &ChurnPair, number_of_file_churns_to_display: usize) -> Self {
         if !self.disabled_fields.contains(&FieldKind::Churn) {
+            let (number_of_commits_by_file_path, number_of_commits_diffed) = churn;
             let churn = Churn::new(
-                &git_metrics.number_of_commits_by_file_path,
-                git_metrics.churn_pool_size,
+                number_of_commits_by_file_path,
+                *number_of_commits_diffed,
                 number_of_file_churns_to_display,
             );
             self.info_fields.push(Field::Churn(churn));

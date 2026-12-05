@@ -18,7 +18,7 @@ impl FieldView for Churn {
     }
 
     fn key(&self) -> String {
-        format!("Churn ({})", self.churn_pool_size)
+        format!("Churn ({})", self.number_of_commits_diffed)
     }
 }
 
@@ -50,7 +50,7 @@ mod test {
                 FileChurn::new("path/to/file.txt".into(), 50),
                 FileChurn::new("file_2.txt".into(), 30),
             ],
-            churn_pool_size: 5,
+            number_of_commits_diffed: 5,
         };
 
         assert_eq!(
