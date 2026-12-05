@@ -55,8 +55,6 @@ pub fn traverse_commit_graph(
         time_of_most_recent_commit.get_or_insert(commit_time);
         time_of_first_commit = Some(commit_time);
         commit_times.push(commit_time.seconds);
-        // Churn covers the `churn_window` most recent counted commits, so merges
-        // are left out only with `--no-merges`.
         if churn_commit_ids.len() < churn_window {
             churn_commit_ids.push(commit.id);
         }
