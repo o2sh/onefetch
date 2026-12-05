@@ -43,12 +43,9 @@ Maximum NUM of languages to be shown [default: 6]
 .IP
 Maximum NUM of file churns to be shown [default: 3]
 .HP
-\fB\-\-churn\-pool\-size\fR <NUM>
+\fB\-\-churn\-window\fR <NUM>
 .IP
-Minimum NUM of commits from HEAD used to compute the churn summary
-.IP
-By default, the actual value is non\-deterministic due to time\-based computation and will
-be shown in the field label as "Churn (NUM)"
+NUM of most recent commits used to compute the churn summary [default: 100]
 .HP
 \fB\-\-activity\-months\fR <NUM>
 .IP

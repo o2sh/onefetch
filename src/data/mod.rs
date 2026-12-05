@@ -1,6 +1,7 @@
 use self::builder::InfoBuilder;
 use self::git::{
-    get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph, uses_reftables,
+    compute_churn, get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph,
+    uses_reftables,
 };
 use self::manifest::get_manifest;
 use self::title::Title;
@@ -41,7 +42,7 @@ pub struct InfoOptions {
     pub number_of_authors: usize,
     pub number_of_languages: usize,
     pub number_of_file_churns: usize,
-    pub churn_pool_size: Option<usize>,
+    pub churn_window: usize,
     pub activity_months: usize,
     pub exclude: Vec<String>,
     pub ignore_author: Option<Regex>,
@@ -78,10 +79,12 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
     let git_metrics = traverse_commit_graph(
         &repo,
         options.ignore_author.as_ref(),
-        options.churn_pool_size,
+        options.churn_window,
         options.no_merges,
     )
     .context("Failed to traverse Git commit history")?;
+    let churn =
+        compute_churn(&repo, &git_metrics.churn_commit_ids).context("Failed to compute churn")?;
     let manifest = get_manifest(&repo_path)?;
     let repo_url = get_repo_url(&repo, options.hide_token, options.http_url)
         .context("Failed to determine repository URL")?;
@@ -109,7 +112,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .contributors(&git_metrics, options.number_of_authors)
         .url(&repo_url)
         .commits(&git_metrics, repo.is_shallow()?)
-        .churn(&git_metrics, options.number_of_file_churns)
+        .churn(&churn, options.number_of_file_churns)
         .lines_of_code(loc_by_language.as_ref())
         .size(&repo)
         .licenses(&repo_path, manifest.as_ref())?

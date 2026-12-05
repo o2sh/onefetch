@@ -1,4 +1,3 @@
-use super::churn::get_churn_channel;
 use super::identity::Identity;
 use super::metrics::GitMetrics;
 use anyhow::Result;
@@ -6,13 +5,11 @@ use gix::revision::walk::Sorting;
 use gix::traverse::commit::simple::CommitTimeOrder;
 use regex::Regex;
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 pub fn traverse_commit_graph(
     repo: &gix::Repository,
     ignore_author: Option<&Regex>,
-    churn_pool_size: Option<usize>,
+    churn_window: usize,
     no_merges: bool,
 ) -> Result<GitMetrics> {
     let mut number_of_counted_commits = 0;
@@ -20,9 +17,8 @@ pub fn traverse_commit_graph(
     let mut time_of_first_commit = None;
     let mut number_of_commits_by_identity: HashMap<Identity, usize> = HashMap::new();
     let mut commit_times = Vec::new();
+    let mut churn_commit_ids = Vec::with_capacity(churn_window);
     let mailmap = repo.open_mailmap();
-    let is_traversal_complete = Arc::new(AtomicBool::default());
-    let total_number_of_counted_commits = Arc::new(AtomicUsize::default());
 
     let commit_graph = repo.commit_graph().ok();
     let can_use_commit_graph = commit_graph.is_some();
@@ -35,15 +31,6 @@ pub fn traverse_commit_graph(
         .use_commit_graph(can_use_commit_graph)
         .with_commit_graph(commit_graph)
         .all()?;
-
-    // Best-effort strategy for Churn computation: keep computing churn while traversal runs;
-    // it stops once traversal is done and churn_pool_size is reached (if provided).
-    let (churn_thread, churn_sender) = get_churn_channel(
-        repo,
-        &is_traversal_complete,
-        &total_number_of_counted_commits,
-        churn_pool_size,
-    );
 
     for commit in commit_iter {
         let commit = commit?;
@@ -68,23 +55,18 @@ pub fn traverse_commit_graph(
         time_of_most_recent_commit.get_or_insert(commit_time);
         time_of_first_commit = Some(commit_time);
         commit_times.push(commit_time.seconds);
-        churn_sender.send(commit.id)?;
+        // Churn covers the `churn_window` most recent counted commits, so merges
+        // are left out only with `--no-merges`.
+        if churn_commit_ids.len() < churn_window {
+            churn_commit_ids.push(commit.id);
+        }
         number_of_counted_commits += 1;
     }
-
-    total_number_of_counted_commits.store(number_of_counted_commits, Ordering::SeqCst);
-    is_traversal_complete.store(true, Ordering::SeqCst);
-
-    drop(churn_sender);
-
-    let (number_of_commits_by_file_path, churn_pool_size) =
-        churn_thread.join().expect("never panics")?;
 
     let git_metrics = GitMetrics::new(
         number_of_commits_by_identity,
         number_of_counted_commits,
-        number_of_commits_by_file_path,
-        churn_pool_size,
+        churn_commit_ids,
         commit_times,
         time_of_first_commit,
         time_of_most_recent_commit,

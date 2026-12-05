@@ -5,63 +5,23 @@ use gix::diff::tree_with_rewrites::Change;
 use gix::prelude::ObjectIdExt;
 use gix::{Commit, ObjectId};
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::mpsc::{Sender, channel};
-use std::thread::JoinHandle;
 
 type NumberOfCommitsByFilepath = HashMap<BString, usize>;
-type ChurnPair = (NumberOfCommitsByFilepath, usize);
+pub(crate) type ChurnPair = (NumberOfCommitsByFilepath, usize);
 
-pub(super) fn get_churn_channel(
-    repo: &gix::Repository,
-    is_traversal_complete: &Arc<AtomicBool>,
-    total_number_of_counted_commits: &Arc<AtomicUsize>,
-    churn_pool_size: Option<usize>,
-) -> (JoinHandle<Result<ChurnPair>>, Sender<ObjectId>) {
-    let (sender, receiver) = channel::<gix::hash::ObjectId>();
-    let thread = std::thread::spawn({
-        let repo = repo.clone();
-        let is_traversal_complete = is_traversal_complete.clone();
-        let total_number_of_counted_commits = total_number_of_counted_commits.clone();
-        move || -> Result<_> {
-            let mut number_of_commits_by_file_path = NumberOfCommitsByFilepath::new();
-            let mut diffs_computed = 0;
-            while let Ok(commit_id) = receiver.recv() {
-                let commit = repo.find_object(commit_id)?.into_commit();
-                if compute_diff_with_parent(&mut number_of_commits_by_file_path, &commit, &repo)? {
-                    diffs_computed += 1;
-                }
-                if should_break(
-                    is_traversal_complete.load(Ordering::Relaxed),
-                    total_number_of_counted_commits.load(Ordering::Relaxed),
-                    churn_pool_size,
-                    diffs_computed,
-                ) {
-                    break;
-                }
-            }
-
-            Ok((number_of_commits_by_file_path, diffs_computed))
+/// Diffs each commit against its parent and counts the commits that changed
+/// each file. Returns those counts and the number of commits diffed: commits
+/// whose trees are missing, as in a partial clone, are skipped.
+pub(crate) fn compute_churn(repo: &gix::Repository, commit_ids: &[ObjectId]) -> Result<ChurnPair> {
+    let mut number_of_commits_by_file_path = NumberOfCommitsByFilepath::new();
+    let mut diffs_computed = 0;
+    for &commit_id in commit_ids {
+        let commit = repo.find_object(commit_id)?.into_commit();
+        if compute_diff_with_parent(&mut number_of_commits_by_file_path, &commit, repo)? {
+            diffs_computed += 1;
         }
-    });
-
-    (thread, sender)
-}
-
-fn should_break(
-    is_traversal_complete: bool,
-    total_number_of_counted_commits: usize,
-    churn_pool_size_opt: Option<usize>,
-    diffs_computed: usize,
-) -> bool {
-    if !is_traversal_complete {
-        return false;
     }
-
-    churn_pool_size_opt.is_none_or(|churn_pool_size| {
-        diffs_computed >= churn_pool_size.min(total_number_of_counted_commits)
-    })
+    Ok((number_of_commits_by_file_path, diffs_computed))
 }
 
 fn compute_diff_with_parent(
@@ -102,33 +62,4 @@ fn compute_diff_with_parent(
     }
 
     Ok(true)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use rstest::rstest;
-
-    #[rstest]
-    #[case(false, 10, Some(5), 5, false)]
-    #[case(true, 10, Some(5), 5, true)]
-    #[case(true, 10, Some(8), 5, false)]
-    #[case(true, 10, Some(20), 10, true)]
-    #[case(true, 10, None, 5, true)]
-    fn test_should_break(
-        #[case] has_commit_graph_traversal_ended: bool,
-        #[case] total_number_of_counted_commits: usize,
-        #[case] churn_pool_size_opt: Option<usize>,
-        #[case] number_of_diffs_computed: usize,
-        #[case] expected: bool,
-    ) {
-        let result = should_break(
-            has_commit_graph_traversal_ended,
-            total_number_of_counted_commits,
-            churn_pool_size_opt,
-            number_of_diffs_computed,
-        );
-
-        assert_eq!(result, expected);
-    }
 }

@@ -5,7 +5,7 @@
     "number-of-authors": 4,
     "number-of-languages": 5,
     "number-of-file-churns": 4,
-    "churn-pool-size": 1000,
+    "churn-window": 1000,
     "activity-months": 6,
     "exclude": ["vendor/", "*.lock"],
     "ignore-author": "\\[bot\\]$",

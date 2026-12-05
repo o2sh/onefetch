@@ -28,10 +28,8 @@ INFO:
       --number-of-file-churns <NUM>
           Maximum NUM of file churns to be shown [default: 3]
 
-      --churn-pool-size <NUM>
-          Minimum NUM of commits from HEAD used to compute the churn summary
-
-          By default, the actual value is non-deterministic due to time-based computation and will be shown in the field label as "Churn (NUM)"
+      --churn-window <NUM>
+          NUM of most recent commits used to compute the churn summary [default: 100]
 
       --activity-months <NUM>
           NUM of months shown in the activity field [default: 12]

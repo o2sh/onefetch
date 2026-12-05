@@ -64,12 +64,9 @@ pub struct InfoArgs {
     /// Maximum NUM of file churns to be shown [default: 3]
     #[arg(long, value_name = "NUM")]
     pub number_of_file_churns: Option<usize>,
-    /// Minimum NUM of commits from HEAD used to compute the churn summary
-    ///
-    /// By default, the actual value is non-deterministic due to time-based computation
-    /// and will be shown in the field label as "Churn (NUM)"
+    /// NUM of most recent commits used to compute the churn summary [default: 100]
     #[arg(long, value_name = "NUM")]
-    pub churn_pool_size: Option<usize>,
+    pub churn_window: Option<usize>,
     /// NUM of months shown in the activity field [default: 12]
     #[arg(
         long,

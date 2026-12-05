@@ -40,7 +40,7 @@ fn test_repo() -> Result<()> {
         input: repo.path().to_path_buf(),
         info: InfoArgs {
             email: true,
-            churn_pool_size: Some(10),
+            churn_window: Some(10),
             ..Default::default()
         },
         ..Default::default()
@@ -55,6 +55,29 @@ fn test_repo() -> Result<()> {
         }
     );
 
+    Ok(())
+}
+
+#[rstest]
+#[case::smaller_than_history(2, 2)]
+#[case::larger_than_history(10, 4)]
+fn test_churn_window(#[case] churn_window: usize, #[case] expected: u64) -> Result<()> {
+    let repo = named_repo("make_repo.sh", "repo")?;
+    let cli = Cli {
+        input: repo.path().to_path_buf(),
+        info: InfoArgs {
+            churn_window: Some(churn_window),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let (info_options, _) = options::new(cli, Config::default())?;
+    let info = serde_json::to_value(build_info(&info_options)?)?;
+    let number_of_commits_diffed = info["infoFields"]
+        .as_array()
+        .and_then(|fields| fields.iter().find_map(|field| field.get("ChurnInfo")))
+        .and_then(|churn| churn["number_of_commits_diffed"].as_u64());
+    assert_eq!(number_of_commits_diffed, Some(expected));
     Ok(())
 }
 

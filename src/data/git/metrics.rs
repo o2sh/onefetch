@@ -1,14 +1,14 @@
 use super::identity::Identity;
-use gix::bstr::BString;
+use gix::ObjectId;
 use gix::date::Time;
 use std::collections::HashMap;
 
 pub struct GitMetrics {
     pub number_of_commits_by_identity: HashMap<Identity, usize>,
-    pub number_of_commits_by_file_path: HashMap<BString, usize>,
     pub total_number_of_authors: usize,
     pub total_number_of_commits: usize,
-    pub churn_pool_size: usize,
+    /// The commits churn covers: the most recent counted ones, newest first.
+    pub churn_commit_ids: Vec<ObjectId>,
     pub commit_times: Vec<gix::date::SecondsSinceUnixEpoch>,
     pub time_of_most_recent_commit: gix::date::Time,
     pub time_of_first_commit: gix::date::Time,
@@ -18,8 +18,7 @@ impl GitMetrics {
     pub fn new(
         number_of_commits_by_identity: HashMap<Identity, usize>,
         total_number_of_commits: usize,
-        number_of_commits_by_file_path: HashMap<BString, usize>,
-        churn_pool_size: usize,
+        churn_commit_ids: Vec<ObjectId>,
         commit_times: Vec<gix::date::SecondsSinceUnixEpoch>,
         time_of_first_commit: Option<Time>,
         time_of_most_recent_commit: Option<Time>,
@@ -33,10 +32,9 @@ impl GitMetrics {
 
         Self {
             number_of_commits_by_identity,
-            number_of_commits_by_file_path,
             total_number_of_authors,
             total_number_of_commits,
-            churn_pool_size,
+            churn_commit_ids,
             commit_times,
             time_of_most_recent_commit,
             time_of_first_commit,
