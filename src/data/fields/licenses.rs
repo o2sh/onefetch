@@ -27,10 +27,10 @@ impl Detector {
         }
     }
 
-    fn detect(&self, dir: &Path, manifest: Option<&Manifest>) -> Result<String> {
+    fn detect(&self, dir: &Path, manifest: Option<&Manifest>) -> Result<Vec<String>> {
         let license_from_manifest = manifest.and_then(|m| m.license.clone()).unwrap_or_default();
         if license_from_manifest.is_empty() {
-            let mut output = fs::read_dir(dir)?
+            let mut licenses = fs::read_dir(dir)?
                 .filter_map(std::result::Result::ok)
                 .map(|entry| entry.path())
                 .filter(|entry| {
@@ -46,12 +46,11 @@ impl Detector {
                 })
                 .collect::<Vec<_>>();
 
-            output.sort();
-            output.dedup();
-            let license = output.join(", ");
-            Ok(license)
+            licenses.sort();
+            licenses.dedup();
+            Ok(licenses)
         } else {
-            Ok(license_from_manifest)
+            Ok(vec![license_from_manifest])
         }
     }
 
@@ -74,7 +73,7 @@ impl Detector {
         if let Ok(aliases) = self.store.aliases(name) {
             names.extend(aliases.iter().map(String::as_str));
         }
-        names.join(" | ")
+        names.join(" OR ")
     }
 }
 
@@ -85,14 +84,14 @@ fn is_license_file<S: AsRef<str>>(file_name: S) -> bool {
 }
 
 #[derive(Serialize)]
-pub struct License {
-    pub license: String,
+pub struct Licenses {
+    pub licenses: Vec<String>,
 }
 
-impl License {
+impl Licenses {
     pub fn new(repo_path: &Path, manifest: Option<&Manifest>) -> Result<Self> {
-        let license = Detector::new()?.detect(repo_path, manifest)?;
-        Ok(Self { license })
+        let licenses = Detector::new()?.detect(repo_path, manifest)?;
+        Ok(Self { licenses })
     }
 }
 
@@ -105,7 +104,7 @@ mod test {
     fn test_detect_license() -> Result<()> {
         let detector = Detector::new()?;
         let license = detector.detect(Path::new("."), None)?;
-        assert_eq!(license, "MIT");
+        assert_eq!(license, vec!["MIT"]);
         Ok(())
     }
 
@@ -122,7 +121,7 @@ mod test {
         let detector = Detector::new()?;
         assert_eq!(
             detector.names("GPL-3.0-only"),
-            "GPL-3.0-only | GPL-3.0-or-later"
+            "GPL-3.0-only OR GPL-3.0-or-later"
         );
         assert_eq!(detector.names("MIT"), "MIT");
         Ok(())
@@ -130,7 +129,7 @@ mod test {
 
     #[test]
     fn should_read_from_manifest_first() -> Result<()> {
-        let license = License::new(
+        let licenses = Licenses::new(
             Path::new("."),
             Some(&Manifest {
                 manifest_type: ManifestType::Cargo,
@@ -141,7 +140,7 @@ mod test {
                 license: Some("LICENSE".into()),
             }),
         )?;
-        assert_eq!(license.license, "LICENSE");
+        assert_eq!(licenses.licenses, vec!["LICENSE"]);
         Ok(())
     }
 }

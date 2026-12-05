@@ -112,6 +112,6 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .churn(&git_metrics, options.number_of_file_churns)
         .lines_of_code(loc_by_language.as_ref())
         .size(&repo)
-        .license(&repo_path, manifest.as_ref())?
+        .licenses(&repo_path, manifest.as_ref())?
         .build(main_language))
 }

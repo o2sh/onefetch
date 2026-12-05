@@ -16,7 +16,7 @@ mod description;
 mod head;
 mod languages;
 mod last_change;
-mod license;
+mod licenses;
 mod lines_of_code;
 mod pending;
 mod project;
@@ -50,6 +50,6 @@ pub(crate) fn view(field: &Field) -> &dyn FieldView {
         Field::Churn(f) => f,
         Field::LinesOfCode(f) => f,
         Field::Size(f) => f,
-        Field::License(f) => f,
+        Field::Licenses(f) => f,
     }
 }

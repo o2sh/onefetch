@@ -9,7 +9,7 @@ pub mod description;
 pub mod head;
 pub mod languages;
 pub mod last_change;
-pub mod license;
+pub mod licenses;
 pub mod lines_of_code;
 pub mod pending;
 pub mod project;
@@ -29,7 +29,7 @@ use self::description::Description;
 use self::head::Head;
 use self::languages::Languages;
 use self::last_change::LastChange;
-use self::license::License;
+use self::licenses::Licenses;
 use self::lines_of_code::LinesOfCode;
 use self::pending::Pending;
 use self::project::Project;
@@ -61,7 +61,7 @@ pub enum FieldKind {
     Churn,
     LinesOfCode,
     Size,
-    License,
+    Licenses,
 }
 
 /// One info line (or block of lines) and its data.
@@ -84,7 +84,7 @@ pub enum Field {
     Churn(Churn),
     LinesOfCode(LinesOfCode),
     Size(Size),
-    License(License),
+    Licenses(Licenses),
 }
 
 /// Serializes as a single-entry map, e.g. `{"HeadInfo": {...}}`, which is the
@@ -112,7 +112,7 @@ impl Serialize for Field {
             Self::Churn(f) => map.serialize_entry("ChurnInfo", f)?,
             Self::LinesOfCode(f) => map.serialize_entry("LocInfo", f)?,
             Self::Size(f) => map.serialize_entry("SizeInfo", f)?,
-            Self::License(f) => map.serialize_entry("LicenseInfo", f)?,
+            Self::Licenses(f) => map.serialize_entry("LicensesInfo", f)?,
         }
         map.end()
     }

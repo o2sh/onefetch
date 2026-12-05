@@ -9,7 +9,7 @@ use super::fields::description::Description;
 use super::fields::head::Head;
 use super::fields::languages::Languages;
 use super::fields::last_change::LastChange;
-use super::fields::license::License;
+use super::fields::licenses::Licenses;
 use super::fields::lines_of_code::LinesOfCode;
 use super::fields::pending::Pending;
 use super::fields::project::Project;
@@ -124,10 +124,10 @@ impl InfoBuilder {
         self
     }
 
-    pub fn license(mut self, repo_path: &Path, manifest: Option<&Manifest>) -> Result<Self> {
-        if !self.disabled_fields.contains(&FieldKind::License) {
-            let license = License::new(repo_path, manifest)?;
-            self.info_fields.push(Field::License(license));
+    pub fn licenses(mut self, repo_path: &Path, manifest: Option<&Manifest>) -> Result<Self> {
+        if !self.disabled_fields.contains(&FieldKind::Licenses) {
+            let licenses = Licenses::new(repo_path, manifest)?;
+            self.info_fields.push(Field::Licenses(licenses));
         }
         Ok(self)
     }

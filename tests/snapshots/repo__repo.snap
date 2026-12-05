@@ -155,8 +155,10 @@ expression: info
       }
     },
     {
-      "LicenseInfo": {
-        "license": "MIT"
+      "LicensesInfo": {
+        "licenses": [
+          "MIT"
+        ]
       }
     }
   ]
