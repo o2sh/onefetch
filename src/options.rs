@@ -10,7 +10,7 @@ use std::env;
 
 const NUMBER_OF_AUTHORS: usize = 3;
 const NUMBER_OF_LANGUAGES: usize = 6;
-const NUMBER_OF_FILE_CHURNS: usize = 3;
+const CHURN_FILES: usize = 3;
 const CHURN_WINDOW: usize = 100;
 const ACTIVITY_MONTHS: usize = 12;
 const LANGUAGE_TYPES: &[LanguageType] = &[LanguageType::Programming, LanguageType::Markup];
@@ -50,10 +50,10 @@ pub fn new(cli: Cli, config: Config) -> Result<(InfoOptions, RenderOptions)> {
             .number_of_languages
             .or(config.number_of_languages)
             .unwrap_or(NUMBER_OF_LANGUAGES),
-        number_of_file_churns: info
-            .number_of_file_churns
-            .or(config.number_of_file_churns)
-            .unwrap_or(NUMBER_OF_FILE_CHURNS),
+        churn_files: info
+            .churn_files
+            .or(config.churn_files)
+            .unwrap_or(CHURN_FILES),
         churn_window: info
             .churn_window
             .or(config.churn_window)

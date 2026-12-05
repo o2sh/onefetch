@@ -61,10 +61,10 @@ pub struct InfoArgs {
     /// Maximum NUM of languages to be shown [default: 6]
     #[arg(long, value_name = "NUM")]
     pub number_of_languages: Option<usize>,
-    /// Maximum NUM of file churns to be shown [default: 3]
+    /// Maximum NUM of files to be shown in churn [default: 3]
     #[arg(long, value_name = "NUM")]
-    pub number_of_file_churns: Option<usize>,
-    /// NUM of most recent commits used to compute the churn summary [default: 100]
+    pub churn_files: Option<usize>,
+    /// NUM of most recent commits to compute churn from [default: 100]
     #[arg(long, value_name = "NUM")]
     pub churn_window: Option<usize>,
     /// NUM of months shown in the activity field [default: 12]

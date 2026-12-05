@@ -25,11 +25,11 @@ INFO:
       --number-of-languages <NUM>
           Maximum NUM of languages to be shown [default: 6]
 
-      --number-of-file-churns <NUM>
-          Maximum NUM of file churns to be shown [default: 3]
+      --churn-files <NUM>
+          Maximum NUM of files to be shown in churn [default: 3]
 
       --churn-window <NUM>
-          NUM of most recent commits used to compute the churn summary [default: 100]
+          NUM of most recent commits to compute churn from [default: 100]
 
       --activity-months <NUM>
           NUM of months shown in the activity field [default: 12]
