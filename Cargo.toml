@@ -9,7 +9,6 @@ description = "Command-line Git information tool"
 exclude = ["/site", "/assets/*.png"]
 keywords = ["git", "cli", "terminal"]
 name = "onefetch"
-homepage = "https://onefetch.dev"
 rust-version = "1.88.0"
 
 [package.metadata.deb]
