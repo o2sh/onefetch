@@ -22,12 +22,11 @@ use super::manifest::Manifest;
 use super::title::Title;
 use super::{Info, InfoOptions};
 use crate::data::git::LatestTag;
-use crate::data::git::churn::ChurnPair;
 use crate::data::git::metrics::GitMetrics;
 use crate::dates;
 use crate::language::Language;
-use anyhow::Result;
-use gix::Repository;
+use anyhow::{Context, Result};
+use gix::{ObjectId, Repository};
 use std::path::Path;
 
 pub struct InfoBuilder {
@@ -213,17 +212,18 @@ impl InfoBuilder {
         self
     }
 
-    pub fn churn(mut self, churn: &ChurnPair, number_of_file_churns_to_display: usize) -> Self {
+    pub fn churn(
+        mut self,
+        repo: &Repository,
+        commit_ids: &[ObjectId],
+        number_of_file_churns_to_display: usize,
+    ) -> Result<Self> {
         if !self.disabled_fields.contains(&FieldKind::Churn) {
-            let (number_of_commits_by_file_path, number_of_commits_diffed) = churn;
-            let churn = Churn::new(
-                number_of_commits_by_file_path,
-                *number_of_commits_diffed,
-                number_of_file_churns_to_display,
-            );
+            let churn = Churn::new(repo, commit_ids, number_of_file_churns_to_display)
+                .context("Failed to compute churn")?;
             self.info_fields.push(Field::Churn(churn));
         }
-        self
+        Ok(self)
     }
 
     pub fn lines_of_code(mut self, loc_by_language_opt: Option<&Vec<(Language, usize)>>) -> Self {

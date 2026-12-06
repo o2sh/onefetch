@@ -1,7 +1,6 @@
 use self::builder::InfoBuilder;
 use self::git::{
-    compute_churn, get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph,
-    uses_reftables,
+    get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph, uses_reftables,
 };
 use self::manifest::get_manifest;
 use self::title::Title;
@@ -83,8 +82,6 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         options.no_merges,
     )
     .context("Failed to traverse Git commit history")?;
-    let churn =
-        compute_churn(&repo, &git_metrics.churn_commit_ids).context("Failed to compute churn")?;
     let manifest = get_manifest(&repo_path)?;
     let repo_url = get_repo_url(&repo, options.hide_token, options.http_url)
         .context("Failed to determine repository URL")?;
@@ -112,7 +109,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .contributors(&git_metrics, options.number_of_authors)
         .url(&repo_url)
         .commits(&git_metrics, repo.is_shallow()?)
-        .churn(&churn, options.churn_files)
+        .churn(&repo, &git_metrics.churn_commit_ids, options.churn_files)?
         .lines_of_code(loc_by_language.as_ref())
         .size(&repo)
         .licenses(&repo_path, manifest.as_ref())?
