@@ -64,7 +64,7 @@ pub struct InfoArgs {
     /// Maximum NUM of files to be shown in churn [default: 3]
     #[arg(long, value_name = "NUM")]
     pub churn_files: Option<usize>,
-    /// NUM of most recent commits to compute churn from [default: 100]
+    /// Maximum NUM of most recent commits to compute churn from [default: 100]
     #[arg(long, value_name = "NUM")]
     pub churn_window: Option<usize>,
     /// NUM of months shown in the activity field [default: 12]

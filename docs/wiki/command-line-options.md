@@ -29,7 +29,7 @@ INFO:
           Maximum NUM of files to be shown in churn [default: 3]
 
       --churn-window <NUM>
-          NUM of most recent commits to compute churn from [default: 100]
+          Maximum NUM of most recent commits to compute churn from [default: 100]
 
       --activity-months <NUM>
           NUM of months shown in the activity field [default: 12]

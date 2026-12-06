@@ -69,10 +69,13 @@ fn compute_diff_with_parent(
 ) -> Result<bool> {
     let mut parents = commit.parent_ids();
     let parents = (
-        parents
-            .next()
-            .and_then(|parent_id| parent_id.object().ok()?.into_commit().tree_id().ok())
-            .unwrap_or_else(|| gix::hash::ObjectId::empty_tree(repo.object_hash()).attach(repo)),
+        match parents.next() {
+            Some(parent_id) => match parent_id.try_object()? {
+                Some(parent) => parent.into_commit().tree_id()?,
+                None => return Ok(false),
+            },
+            None => gix::hash::ObjectId::empty_tree(repo.object_hash()).attach(repo),
+        },
         parents.next(),
     );
 
@@ -97,9 +100,10 @@ fn compute_diff_with_parent(
                 *change_map.entry(path.to_owned()).or_insert(0) += 1;
             }
         }
+        return Ok(true);
     }
 
-    Ok(true)
+    Ok(false)
 }
 
 fn compute_file_churns(
