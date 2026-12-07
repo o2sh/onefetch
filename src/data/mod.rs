@@ -40,8 +40,8 @@ pub struct InfoOptions {
     pub no_title: bool,
     pub number_of_authors: usize,
     pub number_of_languages: usize,
-    pub number_of_file_churns: usize,
-    pub churn_pool_size: Option<usize>,
+    pub churn_files: usize,
+    pub churn_window: usize,
     pub activity_months: usize,
     pub exclude: Vec<String>,
     pub ignore_author: Option<Regex>,
@@ -78,7 +78,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
     let git_metrics = traverse_commit_graph(
         &repo,
         options.ignore_author.as_ref(),
-        options.churn_pool_size,
+        options.churn_window,
         options.no_merges,
     )
     .context("Failed to traverse Git commit history")?;
@@ -109,7 +109,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .contributors(&git_metrics, options.number_of_authors)
         .url(&repo_url)
         .commits(&git_metrics, repo.is_shallow()?)
-        .churn(&git_metrics, options.number_of_file_churns)
+        .churn(&repo, &git_metrics.churn_commit_ids, options.churn_files)?
         .lines_of_code(loc_by_language.as_ref())
         .size(&repo)
         .licenses(&repo_path, manifest.as_ref())?

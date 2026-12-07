@@ -25,8 +25,8 @@ use crate::data::git::LatestTag;
 use crate::data::git::metrics::GitMetrics;
 use crate::dates;
 use crate::language::Language;
-use anyhow::Result;
-use gix::Repository;
+use anyhow::{Context, Result};
+use gix::{ObjectId, Repository};
 use std::path::Path;
 
 pub struct InfoBuilder {
@@ -214,18 +214,16 @@ impl InfoBuilder {
 
     pub fn churn(
         mut self,
-        git_metrics: &GitMetrics,
+        repo: &Repository,
+        commit_ids: &[ObjectId],
         number_of_file_churns_to_display: usize,
-    ) -> Self {
+    ) -> Result<Self> {
         if !self.disabled_fields.contains(&FieldKind::Churn) {
-            let churn = Churn::new(
-                &git_metrics.number_of_commits_by_file_path,
-                git_metrics.churn_pool_size,
-                number_of_file_churns_to_display,
-            );
+            let churn = Churn::new(repo, commit_ids, number_of_file_churns_to_display)
+                .context("Failed to compute churn")?;
             self.info_fields.push(Field::Churn(churn));
         }
-        self
+        Ok(self)
     }
 
     pub fn lines_of_code(mut self, loc_by_language_opt: Option<&Vec<(Language, usize)>>) -> Self {

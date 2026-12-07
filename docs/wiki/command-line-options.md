@@ -25,13 +25,11 @@ INFO:
       --number-of-languages <NUM>
           Maximum NUM of languages to be shown [default: 6]
 
-      --number-of-file-churns <NUM>
-          Maximum NUM of file churns to be shown [default: 3]
+      --churn-files <NUM>
+          Maximum NUM of files to be shown in churn [default: 3]
 
-      --churn-pool-size <NUM>
-          Minimum NUM of commits from HEAD used to compute the churn summary
-
-          By default, the actual value is non-deterministic due to time-based computation and will be shown in the field label as "Churn (NUM)"
+      --churn-window <NUM>
+          Maximum NUM of most recent commits to compute churn from [default: 100]
 
       --activity-months <NUM>
           NUM of months shown in the activity field [default: 12]

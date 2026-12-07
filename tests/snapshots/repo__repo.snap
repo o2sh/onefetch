@@ -140,7 +140,7 @@ expression: info
             "nbrOfCommits": 4
           }
         ],
-        "churn_pool_size": 4
+        "number_of_commits_diffed": 4
       }
     },
     {

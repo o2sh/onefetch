@@ -4,6 +4,10 @@
   "labels": ["dependencies"],
   "dependencyDashboard": false,
   "enabledManagers": ["cargo", "github-actions", "npm"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 4am on Monday"]
+  },
   "packageRules": [
     {
       "matchManagers": ["cargo"],
