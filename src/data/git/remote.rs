@@ -35,6 +35,12 @@ fn remove_token_from_url(url: &str) -> String {
 }
 
 fn create_http_url_from_ssh(url: &str) -> String {
+    if url.starts_with("ssh://") {
+        // ssh://[user@]host[:port]/path; the SSH port means nothing over HTTPS
+        return regex!(r"^ssh://(?:[^@/]+@)?([^:/]+)(?::\d*)?/(.*)$")
+            .replace(url, "https://${1}/${2}")
+            .to_string();
+    }
     regex!(r"([^@]+)@([^:]+):(.*)")
         .replace(url, "https://${2}/${3}")
         .to_string()
@@ -77,6 +83,12 @@ mod test {
         "https://github.com/user/repo"
     )]
     #[case(
+        "ssh://git@gitlab.example.com:2222/group/repo.git",
+        false,
+        true,
+        "https://gitlab.example.com/group/repo.git"
+    )]
+    #[case(
         "https://username:token@github.com/user/repo",
         false,
         false,
@@ -94,6 +106,15 @@ mod test {
     #[rstest]
     #[case("git@github.com:user/repo.git", "https://github.com/user/repo.git")]
     #[case("git@gitlab.com:user/repo", "https://gitlab.com/user/repo")]
+    #[case(
+        "ssh://git@github.com/user/repo.git",
+        "https://github.com/user/repo.git"
+    )]
+    #[case(
+        "ssh://git@gitlab.example.com:2222/group/repo.git",
+        "https://gitlab.example.com/group/repo.git"
+    )]
+    #[case("ssh://github.com/user/repo", "https://github.com/user/repo")]
     fn test_create_http_url_from_ssh(#[case] url: &str, #[case] expected: &str) {
         assert_eq!(create_http_url_from_ssh(url), expected);
     }
