@@ -32,10 +32,12 @@ fn get_repo_name(repo_url: &str, manifest: Option<&Manifest>) -> Result<String> 
     let url = gix::url::parse(repo_url)?;
     let path = gix::path::from_bstr(url.path.as_bstr())?;
     let repo_name = path
-        .with_extension("")
         .file_name()
         .map(OsStr::to_string_lossy)
-        .map(std::borrow::Cow::into_owned)
+        .map(|name| match name.strip_suffix(".git") {
+            Some(stripped) => stripped.to_owned(),
+            None => name.into_owned(),
+        })
         .unwrap_or_default();
 
     if repo_name.is_empty() {
@@ -59,6 +61,20 @@ fn get_number_of_branches(repo: &Repository) -> Result<usize> {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn test_get_repo_name_strips_only_git_suffix() -> Result<()> {
+        assert_eq!(
+            get_repo_name("https://github.com/o2sh/onefetch.git", None)?,
+            "onefetch"
+        );
+        assert_eq!(
+            get_repo_name("https://github.com/o2sh/foo.bar", None)?,
+            "foo.bar"
+        );
+
+        Ok(())
+    }
 
     #[test]
     fn test_get_repo_name_when_no_remote() -> Result<()> {
