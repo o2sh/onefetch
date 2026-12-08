@@ -34,17 +34,14 @@ fn get_repo_name(repo_url: &str, manifest: Option<&Manifest>) -> Result<String> 
     let repo_name = path
         .file_name()
         .map(OsStr::to_string_lossy)
-        .map(|name| match name.strip_suffix(".git") {
-            Some(stripped) => stripped.to_owned(),
-            None => name.into_owned(),
-        })
         .unwrap_or_default();
+    let repo_name = repo_name.strip_suffix(".git").unwrap_or(repo_name.as_ref());
 
     if repo_name.is_empty() {
         let repo_name_from_manifest = manifest.and_then(|m| m.name.clone()).unwrap_or_default();
         Ok(repo_name_from_manifest)
     } else {
-        Ok(repo_name)
+        Ok(repo_name.to_owned())
     }
 }
 
