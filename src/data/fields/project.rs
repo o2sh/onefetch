@@ -15,7 +15,7 @@ pub struct Project {
 impl Project {
     pub fn new(repo: &Repository, repo_url: &str, manifest: Option<&Manifest>) -> Result<Self> {
         let repo_name = get_repo_name(repo_url, manifest)?;
-        let number_of_branches = get_number_of_branches(repo)?;
+        let number_of_branches = get_number_of_remote_branches(repo)?;
         let number_of_tags = get_number_of_tags(repo)?;
         Ok(Self {
             repo_name,
@@ -47,13 +47,16 @@ fn get_repo_name(repo_url: &str, manifest: Option<&Manifest>) -> Result<String> 
 }
 
 fn get_number_of_tags(repo: &Repository) -> Result<usize> {
-    Ok(repo.references()?.tags()?.count())
+    Ok(repo.references()?.tags()?.filter_map(Result::ok).count())
 }
 
-fn get_number_of_branches(repo: &Repository) -> Result<usize> {
-    let mut number_of_branches = repo.references()?.remote_branches()?.count();
-    number_of_branches = number_of_branches.saturating_sub(1); //Exclude origin/HEAD -> origin/main
-    Ok(number_of_branches)
+fn get_number_of_remote_branches(repo: &Repository) -> Result<usize> {
+    Ok(repo
+        .references()?
+        .remote_branches()?
+        .filter_map(Result::ok)
+        .filter(|r| r.target().kind() == gix::refs::Kind::Object)
+        .count())
 }
 
 #[cfg(test)]
