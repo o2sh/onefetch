@@ -11,7 +11,7 @@ expression: info
     {
       "ProjectInfo": {
         "repoName": "repo",
-        "numberOfBranches": 0,
+        "numberOfRemoteBranches": 0,
         "numberOfTags": 1
       }
     },
