@@ -9,13 +9,10 @@ impl FieldView for Project {
             return Vec::new();
         }
 
-        let branches = match self.number_of_remote_branches {
+        let branches = match self.number_of_branches {
             0 => String::new(),
             1 => "1 branch".into(),
-            _ => format!(
-                "{} branches",
-                options.number(&self.number_of_remote_branches)
-            ),
+            _ => format!("{} branches", options.number(&self.number_of_branches)),
         };
 
         let tags = match self.number_of_tags {
@@ -44,14 +41,10 @@ mod test {
     use super::*;
     use rstest::rstest;
 
-    fn project(
-        repo_name: &str,
-        number_of_remote_branches: usize,
-        number_of_tags: usize,
-    ) -> Project {
+    fn project(repo_name: &str, number_of_branches: usize, number_of_tags: usize) -> Project {
         Project {
             repo_name: repo_name.to_string(),
-            number_of_remote_branches,
+            number_of_branches,
             number_of_tags,
         }
     }

@@ -8,18 +8,18 @@ use std::ffi::OsStr;
 #[serde(rename_all = "camelCase")]
 pub struct Project {
     pub repo_name: String,
-    pub number_of_remote_branches: usize,
+    pub number_of_branches: usize,
     pub number_of_tags: usize,
 }
 
 impl Project {
     pub fn new(repo: &Repository, repo_url: &str, manifest: Option<&Manifest>) -> Result<Self> {
         let repo_name = get_repo_name(repo_url, manifest)?;
-        let number_of_remote_branches = get_number_of_remote_branches(repo)?;
+        let number_of_branches = get_number_of_remote_branches(repo)?;
         let number_of_tags = get_number_of_tags(repo)?;
         Ok(Self {
             repo_name,
-            number_of_remote_branches,
+            number_of_branches,
             number_of_tags,
         })
     }
