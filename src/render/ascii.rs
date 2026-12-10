@@ -249,12 +249,17 @@ fn token<'a, R>(s: &'a str, predicate: impl FnOnce(char) -> Option<R>) -> ParseR
 
 // Parsers
 
-/// Parses a color indicator of the format `{n}` where `n` is a digit.
+/// Parses a color indicator of the format `{n}` where `n` is a decimal number.
 fn color_token<'a>(s: &'a str) -> ParseResult<'a, Token> {
-    let (s, ()) = token(s, succeed_when(|c| c == '{'))?;
-    let (s, color_index) = token(s, |c| c.to_digit(10))?;
-    let (s, ()) = token(s, succeed_when(|c| c == '}'))?;
-    Some((s, Token::Color(color_index)))
+    let s = s.strip_prefix('{')?;
+    let digits = s.bytes().take_while(u8::is_ascii_digit).count();
+    if digits == 0 {
+        return None;
+    }
+    let (number, rest) = s.split_at(digits);
+    let rest = rest.strip_prefix('}')?;
+    let color_index = number.parse::<u32>().ok()?;
+    Some((rest, Token::Color(color_index)))
 }
 
 /// Parses a space.
@@ -305,6 +310,16 @@ mod test {
     fn color_indicator_parses() {
         assert_eq!(color_token("{1}"), Some(("", Token::Color(1))));
         assert_eq!(color_token("{9} "), Some((" ", Token::Color(9))));
+    }
+
+    #[test]
+    fn color_indicator_parses_multi_digit() {
+        assert_eq!(color_token("{10} "), Some((" ", Token::Color(10))));
+        assert_eq!(color_token("{15}rest"), Some(("rest", Token::Color(15))));
+        assert_eq!(
+            Tokens("{10}ab").render(0, 2),
+            Line::from(vec![ascii("ab", Some(10))])
+        );
     }
 
     #[test]
