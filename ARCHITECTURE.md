@@ -69,10 +69,32 @@ if it only changes how things are printed, in `RenderOptions` (like
 
 ## Collecting data (`data`)
 
+```
+data/
+  mod.rs       InfoOptions, Info, build_info
+  builder.rs   InfoBuilder: adds each enabled field to the Info
+  fields/      one data struct per field, FieldKind and enum Field
+  git/
+    traversal.rs  the commit-graph traversal (commits, authors, dates, churn commits)
+    metrics.rs    GitMetrics: what the traversal returns
+    identity.rs   Identity: an author after mailmap resolution
+    remote.rs     the repository URL (--hide-token, --http-url)
+    tags.rs       the latest tag
+  loc.rs       lines of code per language (tokei) and the main language
+  manifest.rs  package manifests (Cargo.toml, package.json, pyproject.toml)
+  title.rs     the title: git user name and version
+```
+
 `build_info` opens the repository and computes the expensive inputs once, in
 parallel: lines of code per language (tokei, in a thread) and commit statistics
 (one commit-graph traversal). `InfoBuilder` (`data/builder.rs`) then adds each
 enabled field, in the order `build_info` calls it.
+
+Churn is the one field that needs a second pass over history. The traversal only
+records the ids of the most recent commits (`--churn-window`, 100 by default),
+and `Churn::new` (`data/fields/churn.rs`) diffs each of them against its parent
+after the traversal ends. Diffing is far slower than walking, hence the window;
+see P1 in [DECISIONS.md](./DECISIONS.md).
 
 Each field is a plain data struct in `data/fields/<name>.rs` with a constructor.
 `data/fields/mod.rs` defines `FieldKind` (what `--disabled-fields` takes) and
@@ -107,3 +129,20 @@ render/
 - Only `printer.rs` writes escape codes (apart from the image protocols). It is
   where everything printed leaves onefetch, so it runs `sanitize` on all of it:
   text from the repository can contain control characters.
+
+## Tests
+
+- Unit tests sit next to the code, in a `#[cfg(test)] mod tests` at the bottom
+  of each module.
+- `tests/repo.rs` runs `build_info` on real repositories. They are built by the
+  shell scripts in `tests/fixtures/` (through `gix-testtools`), and the result
+  is cached in `tests/fixtures/generated-do-not-edit/`, which is git-ignored.
+  `test_repo` compares the whole `Info`, serialized as JSON, with an `insta`
+  snapshot in `tests/snapshots/`; after an intended change to the output,
+  review and accept the new snapshot with `cargo insta review`.
+- `tests/manifest.rs` parses the sample manifests in `tests/fixtures/manifest/`.
+- `benches/repo.rs` times `build_info` on the `make_repo.sh` fixture
+  (criterion, `cargo bench`).
+
+`lib.rs` exists only so that `tests/` and `benches/` can reach the modules; it
+is not a stable API.
