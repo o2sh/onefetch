@@ -211,32 +211,6 @@ impl PrinterKind {
     }
 }
 
-impl PartialEq for PrinterKind {
-    fn eq(&self, other: &Self) -> bool {
-        matches!(
-            (self, other),
-            (PrinterKind::Plain, PrinterKind::Plain)
-                | (PrinterKind::Json, PrinterKind::Json)
-                | (PrinterKind::Yaml, PrinterKind::Yaml)
-                | (PrinterKind::Ascii { .. }, PrinterKind::Ascii { .. })
-                | (PrinterKind::Image { .. }, PrinterKind::Image { .. })
-        )
-    }
-}
-
-impl std::fmt::Debug for PrinterKind {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let name = match self {
-            PrinterKind::Plain => "Plain",
-            PrinterKind::Json => "Json",
-            PrinterKind::Yaml => "Yaml",
-            PrinterKind::Ascii { .. } => "Ascii",
-            PrinterKind::Image { .. } => "Image",
-        };
-        write!(f, "PrinterKind::{name}")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -251,7 +225,7 @@ mod tests {
 
         let printer = Printer::new(Info::default(), &options).unwrap();
 
-        assert_eq!(printer.kind, PrinterKind::Json);
+        assert!(matches!(printer.kind, PrinterKind::Json));
     }
 
     #[test]
@@ -263,7 +237,7 @@ mod tests {
 
         let printer = Printer::new(Info::default(), &options).unwrap();
 
-        assert_eq!(printer.kind, PrinterKind::Yaml);
+        assert!(matches!(printer.kind, PrinterKind::Yaml));
     }
 
     #[test]
@@ -279,14 +253,14 @@ mod tests {
 
         let printer = Printer::new(info, &options).unwrap();
 
-        assert_eq!(printer.kind, PrinterKind::Plain);
+        assert!(matches!(printer.kind, PrinterKind::Plain));
     }
 
     #[test]
     fn test_create_plain_printer_when_no_main_language_no_ascii_input() {
         let printer = Printer::new(Info::default(), &RenderOptions::default()).unwrap();
 
-        assert_eq!(printer.kind, PrinterKind::Plain);
+        assert!(matches!(printer.kind, PrinterKind::Plain));
     }
 
     #[test]
