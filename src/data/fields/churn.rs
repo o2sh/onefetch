@@ -68,42 +68,41 @@ fn compute_diff_with_parent(
     repo: &Repository,
 ) -> Result<bool> {
     let mut parents = commit.parent_ids();
-    let parents = (
-        match parents.next() {
-            Some(parent_id) => match parent_id.try_object()? {
-                Some(parent) => parent.into_commit().tree_id()?,
-                None => return Ok(false),
-            },
-            None => gix::hash::ObjectId::empty_tree(repo.object_hash()).attach(repo),
-        },
-        parents.next(),
-    );
-
-    if let (parent_tree_id, None) = parents {
-        let Some(old_tree) = parent_tree_id.try_object()?.map(|tree| tree.into_tree()) else {
-            return Ok(false);
-        };
-        let Some(new_tree) = commit.tree_id()?.try_object()?.map(|tree| tree.into_tree()) else {
-            return Ok(false);
-        };
-        let changes =
-            repo.diff_tree_to_tree(&old_tree, &new_tree, Options::default().with_rewrites(None))?;
-        for change in &changes {
-            let is_file_change = match change {
-                Change::Addition { entry_mode, .. } | Change::Modification { entry_mode, .. } => {
-                    entry_mode.is_blob()
-                }
-                Change::Deletion { .. } | Change::Rewrite { .. } => false,
-            };
-            if is_file_change {
-                let path = change.location();
-                *change_map.entry(path.to_owned()).or_insert(0) += 1;
-            }
-        }
-        return Ok(true);
+    let first_parent = parents.next();
+    if parents.next().is_some() {
+        // Merge commits are skipped.
+        return Ok(false);
     }
 
-    Ok(false)
+    let parent_tree_id = match first_parent {
+        Some(parent_id) => match parent_id.try_object()? {
+            Some(parent) => parent.into_commit().tree_id()?,
+            None => return Ok(false),
+        },
+        None => gix::hash::ObjectId::empty_tree(repo.object_hash()).attach(repo),
+    };
+
+    let Some(old_tree) = parent_tree_id.try_object()?.map(|tree| tree.into_tree()) else {
+        return Ok(false);
+    };
+    let Some(new_tree) = commit.tree_id()?.try_object()?.map(|tree| tree.into_tree()) else {
+        return Ok(false);
+    };
+    let changes =
+        repo.diff_tree_to_tree(&old_tree, &new_tree, Options::default().with_rewrites(None))?;
+    for change in &changes {
+        let is_file_change = match change {
+            Change::Addition { entry_mode, .. } | Change::Modification { entry_mode, .. } => {
+                entry_mode.is_blob()
+            }
+            Change::Deletion { .. } | Change::Rewrite { .. } => false,
+        };
+        if is_file_change {
+            let path = change.location();
+            *change_map.entry(path.to_owned()).or_insert(0) += 1;
+        }
+    }
+    Ok(true)
 }
 
 fn compute_file_churns(
