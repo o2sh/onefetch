@@ -44,7 +44,10 @@ pub struct AsciiArt<'a> {
 }
 impl<'a> AsciiArt<'a> {
     pub fn new(input: &'a str) -> AsciiArt<'a> {
-        let mut lines: Vec<_> = input.lines().skip_while(|line| line.is_empty()).collect();
+        let mut lines: Vec<_> = input
+            .lines()
+            .skip_while(|line| Tokens(line).is_empty())
+            .collect();
         while let Some(line) = lines.last() {
             if Tokens(line).is_empty() {
                 lines.pop();
@@ -403,5 +406,13 @@ mod test {
                 .collect::<Vec<_>>(),
             Tokens("{1}{5} {9} a").collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn leading_blank_rows_are_trimmed_like_trailing_ones() {
+        let with_leading: Vec<Line> = AsciiArt::new("  \n{0}ab").collect();
+        let without: Vec<Line> = AsciiArt::new("{0}ab").collect();
+        assert_eq!(with_leading.len(), 1);
+        assert_eq!(with_leading, without);
     }
 }
