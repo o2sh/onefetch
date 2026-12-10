@@ -89,7 +89,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .join()
         .ok()
         .context("BUG: panic in language statistics thread")?;
-    let main_language = loc_by_language.as_ref().map(|v| loc::get_main_language(v));
+    let main_language = loc_by_language.as_deref().and_then(loc::get_main_language);
     let latest_tag = get_latest_tag(&repo)?;
 
     Ok(InfoBuilder::new(options)

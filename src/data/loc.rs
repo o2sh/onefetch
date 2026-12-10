@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use strum::IntoEnumIterator;
 
-pub fn get_main_language(loc_by_language: &[(Language, usize)]) -> Language {
-    loc_by_language[0].0
+pub fn get_main_language(loc_by_language: &[(Language, usize)]) -> Option<Language> {
+    loc_by_language.first().map(|(language, _)| *language)
 }
 
 /// Returns a vector of tuples containing all the languages detected inside the repository.
