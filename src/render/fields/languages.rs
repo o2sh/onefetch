@@ -72,11 +72,38 @@ fn other_percentage(languages: &Languages) -> Option<f64> {
 }
 
 fn build_language_bar(languages: &[LanguageDisplayData]) -> Line {
-    languages
+    let mut widths: Vec<usize> = languages
         .iter()
         .map(|language| {
-            let width = (language.percentage / 100. * LANGUAGES_BAR_LENGTH as f64).round() as usize;
-            Segment::new(" ".repeat(width.max(1)), Style::LanguageBar(language.entry))
+            (language.percentage / 100. * LANGUAGES_BAR_LENGTH as f64)
+                .round()
+                .max(1.0) as usize
+        })
+        .collect();
+    // Independent rounding and the one-column minimum can leave the bar a few
+    // columns short or long. Correct the difference on the widest segment so
+    // the bar always has LANGUAGES_BAR_LENGTH columns.
+    let mut difference = LANGUAGES_BAR_LENGTH as isize - widths.iter().sum::<usize>() as isize;
+    while difference != 0 {
+        let Some(index) = (0..widths.len()).max_by_key(|&i| widths[i]) else {
+            break;
+        };
+        if difference > 0 {
+            widths[index] += 1;
+            difference -= 1;
+        } else if widths[index] > 1 {
+            widths[index] -= 1;
+            difference += 1;
+        } else {
+            break;
+        }
+    }
+
+    languages
+        .iter()
+        .zip(widths)
+        .map(|(language, width)| {
+            Segment::new(" ".repeat(width), Style::LanguageBar(language.entry))
         })
         .collect::<Vec<_>>()
         .into()
@@ -155,6 +182,32 @@ mod test {
                 ]),
             ]
         );
+    }
+
+    #[test]
+    fn test_build_language_bar_is_always_full_length() {
+        let languages: Vec<LanguageDisplayData> = vec![
+            LanguageDisplayData {
+                language: "Go".to_string(),
+                percentage: 100.0 / 3.0,
+                entry: entry(Some(Language::Go), 0),
+                chip_icon: DEFAULT_CHIP_ICON,
+            },
+            LanguageDisplayData {
+                language: "Erlang".to_string(),
+                percentage: 100.0 / 3.0,
+                entry: entry(Some(Language::Erlang), 1),
+                chip_icon: DEFAULT_CHIP_ICON,
+            },
+            LanguageDisplayData {
+                language: "Java".to_string(),
+                percentage: 100.0 / 3.0,
+                entry: entry(Some(Language::Java), 2),
+                chip_icon: DEFAULT_CHIP_ICON,
+            },
+        ];
+
+        assert_eq!(build_language_bar(&languages).width(), LANGUAGES_BAR_LENGTH);
     }
 
     #[test]
