@@ -252,17 +252,8 @@ fn token<'a, R>(s: &'a str, predicate: impl FnOnce(char) -> Option<R>) -> ParseR
 /// Parses a color indicator of the format `{n}` where `n` is a decimal number.
 fn color_token<'a>(s: &'a str) -> ParseResult<'a, Token> {
     let s = s.strip_prefix('{')?;
-    let digits = s.bytes().take_while(u8::is_ascii_digit).count();
-    if digits == 0 {
-        return None;
-    }
-    let (number, rest) = s.split_at(digits);
-    let rest = rest.strip_prefix('}')?;
-    // NOTE This can panic if the number is greater than the maximum value of u32, but in
-    //      real-world usage there should never be ASCII art with more than 2^32 colors.
-    let color_index = number
-        .parse::<u32>()
-        .expect("number is already asserted to consist of only digits");
+    let (number, rest) = s.split_once('}')?;
+    let color_index = number.parse::<u32>().ok()?;
     Some((rest, Token::Color(color_index)))
 }
 
