@@ -258,7 +258,11 @@ fn color_token<'a>(s: &'a str) -> ParseResult<'a, Token> {
     }
     let (number, rest) = s.split_at(digits);
     let rest = rest.strip_prefix('}')?;
-    let color_index = number.parse::<u32>().ok()?;
+    // NOTE This can panic if the number is greater than the maximum value of u32, but in
+    //      real-world usage there should never be ASCII art with more than 2^32 colors.
+    let color_index = number
+        .parse::<u32>()
+        .expect("number is already asserted to consist of only digits");
     Some((rest, Token::Color(color_index)))
 }
 
@@ -320,6 +324,13 @@ mod test {
             Tokens("{10}ab").render(0, 2),
             Line::from(vec![ascii("ab", Some(10))])
         );
+    }
+
+    #[test]
+    fn color_indicator_handles_non_numeric_value() {
+        assert_eq!(color_token("{a} "), None);
+        assert_eq!(color_token("{1b} "), None);
+        assert_eq!(color_token("{10c}"), None);
     }
 
     #[test]
