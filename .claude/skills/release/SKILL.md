@@ -27,15 +27,16 @@ cargo test --locked
 - Go through **every commit** since then, not just PRs: `git log <tag>..HEAD --no-merges --format='%H %s'`. Look at the diff (`git show --stat <sha>`) when the subject doesn't say enough.
   - Squash-merged PRs end in `(#NNNN)`: link the PR. Don't go by the title alone: read the PR description (`gh pr view NNNN` or the `body` from `curl -s https://api.github.com/repos/o2sh/onefetch/pulls/NNNN`) and its diff, and include every user-visible change, especially breaking ones (renamed or removed flags, changed defaults or behavior).
   - Commits pushed straight to main: link the full commit hash instead, e.g. `- Update the license cache in <full sha>`. Group related commits into one entry with several hashes.
-- Add a new section at the top, below the header, matching the existing format, without authors:
+- Credit the author of each entry with their GitHub login: for a PR, `gh pr view NNNN --json author -q .author.login`; for a direct commit, `gh api repos/o2sh/onefetch/commits/<sha> -q .author.login`. If an entry groups work by several people, list them all (`by @a and @b`).
+- Add a new section at the top, below the header, matching the existing format:
 
   ```markdown
   ## X.Y.Z (YYYY-MM-DD)
 
   ### New Features
 
-  - Short description in https://github.com/o2sh/onefetch/pull/NNNN
-  - Short description in <full commit sha>
+  - Short description by @login in https://github.com/o2sh/onefetch/pull/NNNN
+  - Short description by @login in <full commit sha>
   ```
 
   Use today's date. Reuse the section headings already used in the file (`Breaking Changes`, `New Features`, `Bug Fixes`, `CI/CD`, `Chores`, …), include only those that have entries, and rewrite PR titles into readable sentences like past entries.
