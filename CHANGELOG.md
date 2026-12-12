@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.4.0 (2026-12-12)
+
+### Breaking Changes
+
+- `--no-color-palette` is renamed to `--no-color-blocks` by @o2sh in https://github.com/o2sh/onefetch/pull/1946
+- The License field is now Licenses: use `licenses` instead of `license` in `--disabled-fields` and the config file, and JSON/YAML output has a `licenses` array instead of a `license` string by @o2sh in https://github.com/o2sh/onefetch/pull/1945
+- Churn is now computed from a fixed number of recent commits, so it gives the same result on every run. `--churn-pool-size` is renamed to `--churn-window` (100 commits by default), `--number-of-file-churns` to `--churn-files`, and the JSON key `churn_pool_size` to `number_of_commits_diffed` by @o2sh in https://github.com/o2sh/onefetch/pull/1950
+
+### New Features
+
+- Support repositories that use SHA-256 object hashes by @wreedb in https://github.com/o2sh/onefetch/pull/1949
+- C++ header and module files now count as C++ by @ilobilo in https://github.com/o2sh/onefetch/pull/1938
+
+### Bug Fixes
+
+- Show every license that shares the same text, e.g. `GPL-3.0-only OR GPL-3.0-or-later` instead of only `GPL-3.0-only` by @syokensyo in https://github.com/o2sh/onefetch/pull/1943 and https://github.com/o2sh/onefetch/pull/1945
+- `--http-url` now converts `ssh://` remote URLs by @Mahan-Imanian in https://github.com/o2sh/onefetch/pull/1956
+- Repository names containing a dot (e.g. `foo.bar`) are no longer cut short by @passionworkeer in https://github.com/o2sh/onefetch/pull/1957
+- The branch count no longer miscounts when `origin/HEAD` is missing or several remotes are set by @o2sh in https://github.com/o2sh/onefetch/pull/1958
+- ASCII art: leading blank rows are trimmed like trailing ones by @passionworkeer in https://github.com/o2sh/onefetch/pull/1959
+- ASCII art: hanlde multi-digit color indicators by @passionworkeer in https://github.com/o2sh/onefetch/pull/1961
+
+### Chores
+
+- MSRV is now Rust 1.95.0, required by gix by @renovate[bot] in https://github.com/o2sh/onefetch/pull/1936
+
 ## 3.3.0 (2026-11-21)
 
 ### Breaking Changes
