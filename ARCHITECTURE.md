@@ -53,7 +53,8 @@ config, else a default const in `options.rs`. Neither `Cli` nor `Config` holds
 defaults, so an option the user didn't set is `None` (or `false` for a flag).
 
 `Cli` and `Config` are only read by `options.rs` (and `Cli` by `main` for
-`--languages`, `--package-managers`, `--generate` and `--config`). The merged
+`--list-languages`, `--list-package-managers`, `--list-fields`, `--generate`
+and `--config`). The merged
 options are split into two structs, one per stage:
 
 | Struct          | Defined in      | Read by                | Holds            |

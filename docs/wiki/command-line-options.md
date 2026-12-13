@@ -147,9 +147,12 @@ OTHER:
       --config <CONFIG>
           Read options from CONFIG instead of ~/.config/onefetch/config.jsonc
 
-  -l, --languages
+  -l, --list-languages
           Prints out supported languages
 
-  -p, --package-managers
+  -p, --list-package-managers
           Prints out supported package managers
+
+      --list-fields
+          Prints out available fields with description
 ```

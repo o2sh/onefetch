@@ -39,28 +39,58 @@ use self::url::Url;
 use self::version::Version;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
-/// The fields `--disabled-fields` can turn off.
-#[derive(Clone, Copy, clap::ValueEnum, Debug, Eq, PartialEq, serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    clap::ValueEnum,
+    Debug,
+    Eq,
+    PartialEq,
+    serde::Deserialize,
+    strum::Display,
+    strum::EnumIter,
+    strum::EnumMessage,
+)]
 #[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
 pub enum FieldKind {
+    #[strum(message = "Repository name, with its number of remote branches and tags")]
     Project,
+    #[strum(message = "Project description")]
     Description,
+    #[strum(message = "Short hash of HEAD, the current branch and its remote branch")]
     Head,
+    #[strum(message = "Uncommitted changes: modified, added and deleted files")]
     Pending,
+    #[strum(message = "Latest version")]
     Version,
+    #[strum(message = "Number of commits since the latest tag")]
     Unreleased,
+    #[strum(message = "When the first commit was made")]
     Created,
+    #[strum(message = "Top languages, by share of lines of code")]
     Languages,
+    #[strum(message = "Number of dependencies, and their package manager")]
     Dependencies,
+    #[strum(message = "Top authors, by share of commits")]
     Authors,
+    #[strum(message = "When the last commit was made")]
     LastChange,
+    #[strum(message = "Commits per month over the last months")]
     Activity,
+    #[strum(message = "Number of contributors")]
     Contributors,
+    #[strum(message = "Remote URL")]
     Url,
+    #[strum(message = "Number of commits")]
     Commits,
+    #[strum(message = "Files changed in the most commits, among the latest commits")]
     Churn,
+    #[strum(message = "Number of lines of code")]
     LinesOfCode,
+    #[strum(message = "Total size and number of tracked files")]
     Size,
+    #[strum(message = "Project licenses")]
     Licenses,
 }
 
