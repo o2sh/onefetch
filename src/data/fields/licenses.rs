@@ -78,9 +78,12 @@ impl Detector {
 }
 
 fn is_license_file<S: AsRef<str>>(file_name: S) -> bool {
-    LICENSE_FILES
-        .iter()
-        .any(|&name| file_name.as_ref().starts_with(name))
+    let file_name = file_name.as_ref().as_bytes();
+    LICENSE_FILES.iter().any(|name| {
+        file_name
+            .get(..name.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(name.as_bytes()))
+    })
 }
 
 #[derive(Serialize)]
@@ -114,6 +117,27 @@ mod test {
             assert!(is_license_file(file_name));
         }
         assert!(!is_license_file("NOT_LICENSE"));
+    }
+
+    #[test]
+    fn test_is_license_file_ignores_case() {
+        for file_name in ["license", "License.md", "license.txt", "Copying", "licence"] {
+            assert!(is_license_file(file_name), "{file_name}");
+        }
+        assert!(!is_license_file("not_license"));
+        assert!(!is_license_file("copyright-notice"));
+    }
+
+    #[test]
+    fn test_detect_license_from_lowercase_file() -> Result<()> {
+        let dir = std::env::temp_dir().join("onefetch-lowercase-license");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir)?;
+        fs::copy("LICENSE.md", dir.join("license"))?;
+        let licenses = Detector::new()?.detect(&dir, None);
+        fs::remove_dir_all(&dir)?;
+        assert_eq!(licenses?, vec!["MIT"]);
+        Ok(())
     }
 
     #[test]
