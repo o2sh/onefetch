@@ -11,11 +11,11 @@ impl FieldView for Pending {
         }
 
         if self.added > 0 {
-            pending = format!("{} {}+", pending, options.number(&self.added));
+            pending = format!("{pending} {}+", options.number(&self.added));
         }
 
         if self.deleted > 0 {
-            pending = format!("{} {}-", pending, options.number(&self.deleted));
+            pending = format!("{pending} {}-", options.number(&self.deleted));
         }
 
         vec![Line::from(pending.trim())]
@@ -29,6 +29,7 @@ impl FieldView for Pending {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::render::format::NumberSeparator;
 
     #[test]
     fn test_display_pending() {
@@ -46,18 +47,19 @@ mod test {
 
     #[test]
     fn test_pending_counts_use_number_separator() {
-        use crate::render::format::NumberSeparator;
-
         let options = RenderOptions {
             number_separator: NumberSeparator::Comma,
             ..RenderOptions::default()
         };
         let pending = Pending {
-            added: 1234,
-            deleted: 0,
-            modified: 0,
+            added: 5678,
+            deleted: 9012,
+            modified: 1234,
         };
 
-        assert_eq!(pending.value(&options), vec![Line::from("1,234+")]);
+        assert_eq!(
+            pending.value(&options),
+            vec![Line::from("1,234+- 5,678+ 9,012-")]
+        );
     }
 }
