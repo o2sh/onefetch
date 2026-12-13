@@ -70,6 +70,7 @@ time = { version = "0.3.55", features = ["formatting"] }
 time-humanize = "0.1.3"
 tokei = { version = "15.0.0", default-features = false }
 toml = "1.2.3"
+unicode-width = "0.2.3"
 
 [dev-dependencies]
 criterion = "0.8.2"
