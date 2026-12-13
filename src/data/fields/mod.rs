@@ -39,6 +39,7 @@ use self::url::Url;
 use self::version::Version;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
+/// The fields `--disabled-fields` can turn off.
 #[derive(
     Clone,
     Copy,
@@ -54,43 +55,43 @@ use serde::ser::{Serialize, SerializeMap, Serializer};
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "kebab-case")]
 pub enum FieldKind {
-    #[strum(message = "Repository name, with its number of remote branches and tags")]
+    #[strum(message = "Repository name, remote branch and tag counts")]
     Project,
-    #[strum(message = "Project description")]
+    #[strum(message = "Project description from the manifest")]
     Description,
-    #[strum(message = "Short hash of HEAD, the current branch and its remote branch")]
+    #[strum(message = "Current commit hash, branch and remote tracking branch")]
     Head,
-    #[strum(message = "Uncommitted changes: modified, added and deleted files")]
+    #[strum(message = "Number of modified, added and deleted files not yet committed")]
     Pending,
-    #[strum(message = "Latest version")]
+    #[strum(message = "Latest tag, or the manifest version if there is no tag")]
     Version,
     #[strum(message = "Number of commits since the latest tag")]
     Unreleased,
-    #[strum(message = "When the first commit was made")]
+    #[strum(message = "Time since the first commit")]
     Created,
-    #[strum(message = "Top languages, by share of lines of code")]
+    #[strum(message = "Language breakdown by lines of code")]
     Languages,
-    #[strum(message = "Number of dependencies, and their package manager")]
+    #[strum(message = "Number of dependencies and their package manager, from the manifest")]
     Dependencies,
-    #[strum(message = "Top authors, by share of commits")]
+    #[strum(message = "Top authors by share of commits, co-authors included")]
     Authors,
-    #[strum(message = "When the last commit was made")]
+    #[strum(message = "Time since the last commit")]
     LastChange,
-    #[strum(message = "Commits per month over the last months")]
+    #[strum(message = "Commits per month over the last 3, 6 or 12 months")]
     Activity,
-    #[strum(message = "Number of contributors")]
+    #[strum(message = "Total number of authors, co-authors included")]
     Contributors,
-    #[strum(message = "Remote URL")]
+    #[strum(message = "Remote repository URL")]
     Url,
-    #[strum(message = "Number of commits")]
+    #[strum(message = "Total number of commits")]
     Commits,
-    #[strum(message = "Files changed in the most commits, among the latest commits")]
+    #[strum(message = "Files changed most in the latest (N) commits")]
     Churn,
-    #[strum(message = "Number of lines of code")]
+    #[strum(message = "Total lines of code")]
     LinesOfCode,
-    #[strum(message = "Total size and number of tracked files")]
+    #[strum(message = "Total size and number of tracked files in the repository")]
     Size,
-    #[strum(message = "Project licenses")]
+    #[strum(message = "License from the manifest, or detected from license files")]
     Licenses,
 }
 
