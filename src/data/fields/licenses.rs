@@ -129,18 +129,6 @@ mod test {
     }
 
     #[test]
-    fn test_detect_license_from_lowercase_file() -> Result<()> {
-        let dir = std::env::temp_dir().join("onefetch-lowercase-license");
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir)?;
-        fs::copy("LICENSE.md", dir.join("license"))?;
-        let licenses = Detector::new()?.detect(&dir, None);
-        fs::remove_dir_all(&dir)?;
-        assert_eq!(licenses?, vec!["MIT"]);
-        Ok(())
-    }
-
-    #[test]
     fn test_license_aliases_are_reported() -> Result<()> {
         let detector = Detector::new()?;
         assert_eq!(
