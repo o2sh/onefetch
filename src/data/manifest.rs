@@ -75,7 +75,7 @@ struct PackageJson {
     name: Option<String>,
     description: Option<String>,
     version: Option<String>,
-    license: Option<String>,
+    license: Option<serde_json::Value>,
     #[serde(default)]
     dependencies: HashMap<String, serde_json::Value>,
 }
@@ -93,7 +93,14 @@ fn parse_npm_manifest(path: &Path) -> Result<Manifest> {
         name: pkg.name,
         description: pkg.description,
         version: pkg.version,
-        license: pkg.license,
+        license: pkg
+            .license
+            .as_ref()
+            .and_then(|v| {
+                v.as_str()
+                    .or_else(|| v.get("type").and_then(serde_json::Value::as_str))
+            })
+            .map(str::to_owned),
     })
 }
 
