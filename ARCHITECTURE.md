@@ -33,7 +33,7 @@ config file ──► config ───┘              │                      
 information from the repository and normalizes it into an `Info`, which is its
 API. `render` only displays that `Info` to the user, in a pleasing way.
 
-### Dependencies
+## Dependencies
 
 - Dependencies follow the diagram, left to right: a domain never uses one that
   comes after it. In particular, `data` must not depend on `render`.
