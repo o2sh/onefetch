@@ -72,29 +72,16 @@ impl<'a> AsciiArt<'a> {
 }
 
 fn get_min_start_max_end(lines: &[&str]) -> (usize, usize) {
-    if lines.is_empty() {
-        return (0, 0);
-    }
-    let (start, end) = lines
+    lines
         .iter()
-        .map(|line| {
+        .filter_map(|line| {
             let line_start = Tokens(line).leading_spaces();
             let line_end = Tokens(line).true_length();
             // Blank interior rows have no tokens to trim against.
-            if line_end == 0 {
-                (usize::MAX, 0)
-            } else {
-                (line_start, line_end)
-            }
+            (line_end != 0).then_some((line_start, line_end))
         })
-        .fold((usize::MAX, 0), |(acc_s, acc_e), (line_s, line_e)| {
-            (acc_s.min(line_s), acc_e.max(line_e))
-        });
-    if start == usize::MAX {
-        (0, 0)
-    } else {
-        (start, end)
-    }
+        .reduce(|(acc_s, acc_e), (line_s, line_e)| (acc_s.min(line_s), acc_e.max(line_e)))
+        .unwrap_or((0, 0))
 }
 
 /// Produces a series of lines which have been automatically truncated to the
