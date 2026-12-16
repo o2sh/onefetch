@@ -81,12 +81,8 @@ the info lines on the right.
 which gives its key and its value lines. A line is made of text segments that
 each name a `Style` (key, value, title...). Only `colors.rs` turns a `Style`
 into a color, from the language and the color options, and only `printer.rs`
-writes the result to the terminal.
-
-> [!IMPORTANT]
-> Text from the repository (author names, file names, the description...) can
-> contain control characters. `printer.rs` runs `sanitize` on everything it
-> prints; never write to the terminal from anywhere else.
+writes the result to the terminal. It sanitizes everything it prints, since
+text from the repository can contain control characters.
 
 ## Tests
 
