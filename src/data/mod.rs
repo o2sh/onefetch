@@ -107,6 +107,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .unreleased(&repo, latest_tag.as_ref())?
         .created(&git_metrics)
         .languages(loc_by_language.as_ref(), options.number_of_languages)
+        .manifest(manifest)
         .dependencies(manifest)
         .authors(&git_metrics, options.number_of_authors, options.email)
         .last_change(&git_metrics)

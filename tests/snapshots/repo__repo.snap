@@ -64,9 +64,13 @@ expression: info
       }
     },
     {
-      "DependenciesInfo": {
-        "numberOfDependencies": 1,
+      "ManifestInfo": {
         "manifestType": "Cargo"
+      }
+    },
+    {
+      "DependenciesInfo": {
+        "numberOfDependencies": 1
       }
     },
     {

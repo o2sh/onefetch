@@ -11,6 +11,7 @@ pub mod languages;
 pub mod last_change;
 pub mod licenses;
 pub mod lines_of_code;
+pub mod manifest;
 pub mod pending;
 pub mod project;
 pub mod size;
@@ -31,6 +32,7 @@ use self::languages::Languages;
 use self::last_change::LastChange;
 use self::licenses::Licenses;
 use self::lines_of_code::LinesOfCode;
+use self::manifest::ManifestInfo;
 use self::pending::Pending;
 use self::project::Project;
 use self::size::Size;
@@ -51,6 +53,7 @@ pub enum FieldKind {
     Unreleased,
     Created,
     Languages,
+    Manifest,
     Dependencies,
     Authors,
     LastChange,
@@ -74,6 +77,7 @@ pub enum Field {
     Unreleased(Unreleased),
     Created(Created),
     Languages(Languages),
+    Manifest(ManifestInfo),
     Dependencies(Dependencies),
     Authors(Authors),
     LastChange(LastChange),
@@ -102,6 +106,7 @@ impl Serialize for Field {
             Self::Unreleased(f) => map.serialize_entry("UnreleasedInfo", f)?,
             Self::Created(f) => map.serialize_entry("CreatedInfo", f)?,
             Self::Languages(f) => map.serialize_entry("LanguagesInfo", f)?,
+            Self::Manifest(f) => map.serialize_entry("ManifestInfo", f)?,
             Self::Dependencies(f) => map.serialize_entry("DependenciesInfo", f)?,
             Self::Authors(f) => map.serialize_entry("AuthorsInfo", f)?,
             Self::LastChange(f) => map.serialize_entry("LastChangeInfo", f)?,

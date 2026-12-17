@@ -11,6 +11,7 @@ use super::fields::languages::Languages;
 use super::fields::last_change::LastChange;
 use super::fields::licenses::Licenses;
 use super::fields::lines_of_code::LinesOfCode;
+use super::fields::manifest::ManifestInfo;
 use super::fields::pending::Pending;
 use super::fields::project::Project;
 use super::fields::size::Size;
@@ -150,6 +151,14 @@ impl InfoBuilder {
         {
             let languages = Languages::new(loc_by_language, number_of_languages);
             self.info_fields.push(Field::Languages(languages));
+        }
+        self
+    }
+
+    pub fn manifest(mut self, manifest: Option<&Manifest>) -> Self {
+        if !self.disabled_fields.contains(&FieldKind::Manifest) {
+            let manifest = ManifestInfo::new(manifest);
+            self.info_fields.push(Field::Manifest(manifest));
         }
         self
     }
