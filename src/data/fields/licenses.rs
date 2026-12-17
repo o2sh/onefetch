@@ -28,30 +28,32 @@ impl Detector {
     }
 
     fn detect(&self, dir: &Path, manifest: Option<&Manifest>) -> Result<Vec<String>> {
-        let license_from_manifest = manifest.and_then(|m| m.license.clone()).unwrap_or_default();
-        if license_from_manifest.is_empty() {
-            let mut licenses = fs::read_dir(dir)?
-                .filter_map(std::result::Result::ok)
-                .map(|entry| entry.path())
-                .filter(|entry| {
-                    entry.is_file()
-                        && entry
-                            .file_name()
-                            .map(OsStr::to_string_lossy)
-                            .is_some_and(is_license_file)
-                })
-                .filter_map(|entry| {
-                    let contents = fs::read_to_string(entry).unwrap_or_default();
-                    self.analyze(&contents)
-                })
-                .collect::<Vec<_>>();
+        let mut licenses = fs::read_dir(dir)?
+            .filter_map(std::result::Result::ok)
+            .map(|entry| entry.path())
+            .filter(|entry| {
+                entry.is_file()
+                    && entry
+                        .file_name()
+                        .map(OsStr::to_string_lossy)
+                        .is_some_and(is_license_file)
+            })
+            .filter_map(|entry| {
+                let contents = fs::read_to_string(entry).unwrap_or_default();
+                self.analyze(&contents)
+            })
+            .collect::<Vec<_>>();
 
-            licenses.sort();
-            licenses.dedup();
-            Ok(licenses)
-        } else {
-            Ok(vec![license_from_manifest])
+        licenses.sort();
+        licenses.dedup();
+        if licenses.is_empty() {
+            licenses.extend(
+                manifest
+                    .and_then(|m| m.license.clone())
+                    .filter(|l| !l.is_empty()),
+            );
         }
+        Ok(licenses)
     }
 
     fn analyze(&self, text: &str) -> Option<String> {
@@ -139,20 +141,30 @@ mod test {
         Ok(())
     }
 
+    fn manifest_with_license(license: &str) -> Manifest {
+        Manifest {
+            manifest_type: ManifestType::Cargo,
+            name: None,
+            description: None,
+            number_of_dependencies: 0,
+            version: None,
+            license: Some(license.into()),
+        }
+    }
+
     #[test]
-    fn should_read_from_manifest_first() -> Result<()> {
-        let licenses = Licenses::new(
-            Path::new("."),
-            Some(&Manifest {
-                manifest_type: ManifestType::Cargo,
-                name: None,
-                description: None,
-                number_of_dependencies: 0,
-                version: None,
-                license: Some("LICENSE".into()),
-            }),
-        )?;
-        assert_eq!(licenses.licenses, vec!["LICENSE"]);
+    fn should_prefer_detected_license_over_manifest() -> Result<()> {
+        let manifest = manifest_with_license("Apache-2.0");
+        let licenses = Licenses::new(Path::new("."), Some(&manifest))?;
+        assert_eq!(licenses.licenses, vec!["MIT"]);
+        Ok(())
+    }
+
+    #[test]
+    fn should_fall_back_to_manifest_license() -> Result<()> {
+        let manifest = manifest_with_license("Apache-2.0");
+        let licenses = Licenses::new(Path::new("src"), Some(&manifest))?;
+        assert_eq!(licenses.licenses, vec!["Apache-2.0"]);
         Ok(())
     }
 }
