@@ -24,23 +24,8 @@ pub enum ManifestType {
     PyProject,
 }
 
-impl ManifestType {
-    /// Which manifest wins when a repository has several; the lowest comes first.
-    fn priority(self) -> u8 {
-        match self {
-            Self::Cargo => 0,
-            Self::Npm => 1,
-            Self::PyProject => 2,
-        }
-    }
-}
-
-/// The manifests found in `path`, in priority order.
-///
-/// The order must not depend on the one `fs::read_dir` happens to return, or the
-/// manifest picked for a repository with several would differ between machines.
 pub fn get_manifests<P: AsRef<Path>>(path: P) -> Result<Vec<Manifest>> {
-    let mut manifests = fs::read_dir(path)?
+    let manifests = fs::read_dir(path)?
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
         .filter(|p| p.is_file())
@@ -55,19 +40,8 @@ pub fn get_manifests<P: AsRef<Path>>(path: P) -> Result<Vec<Manifest>> {
             ManifestType::PyProject => parse_pyproject_manifest(&file_path).ok(),
         })
         .collect::<Vec<_>>();
-    manifests.sort_by_key(|manifest| manifest.manifest_type.priority());
 
     Ok(manifests)
-}
-
-pub(crate) fn get_manifest(repo_path: &Path) -> Result<Option<Manifest>> {
-    let manifests = get_manifests(repo_path)?;
-
-    if manifests.is_empty() {
-        Ok(None)
-    } else {
-        Ok(manifests.first().cloned())
-    }
 }
 
 fn parse_cargo_manifest(path: &Path) -> Result<Manifest> {
