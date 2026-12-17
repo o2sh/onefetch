@@ -227,9 +227,9 @@ pub struct OtherArgs {
     /// Prints out supported languages
     #[arg(long, short = 'l')]
     pub list_languages: bool,
-    /// Prints out supported package managers
+    /// Prints out supported manifest types
     #[arg(long, short = 'p')]
-    pub list_package_managers: bool,
+    pub list_manifest_types: bool,
     /// Prints out available fields with description
     #[arg(long)]
     pub list_fields: bool,

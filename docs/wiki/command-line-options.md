@@ -150,8 +150,8 @@ OTHER:
   -l, --list-languages
           Prints out supported languages
 
-  -p, --list-package-managers
-          Prints out supported package managers
+  -p, --list-manifest-types
+          Prints out supported manifest types
 
       --list-fields
           Prints out available fields with description

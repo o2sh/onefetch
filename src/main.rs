@@ -25,8 +25,8 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    if cli.other.list_package_managers {
-        print_supported_package_managers();
+    if cli.other.list_manifest_types {
+        print_supported_manifest_types();
         return Ok(());
     }
 
@@ -61,7 +61,7 @@ fn print_supported_languages() {
     }
 }
 
-fn print_supported_package_managers() {
+fn print_supported_manifest_types() {
     for p in ManifestType::iter() {
         println!("{p}");
     }
