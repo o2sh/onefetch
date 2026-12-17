@@ -52,3 +52,18 @@ fn should_detect_and_parse_pyproject_manifest() -> Result<()> {
     assert_eq!(pyproject_manifest.license, Some("MIT".into()));
     Ok(())
 }
+
+#[test]
+fn should_order_multiple_manifests_by_priority() -> Result<()> {
+    let manifests = get_manifests("tests/fixtures/manifest/multiple")?;
+    let types: Vec<_> = manifests.iter().map(|m| m.manifest_type).collect();
+    assert_eq!(
+        types,
+        [
+            ManifestType::Cargo,
+            ManifestType::Npm,
+            ManifestType::PyProject
+        ]
+    );
+    Ok(())
+}
