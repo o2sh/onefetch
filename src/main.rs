@@ -4,13 +4,13 @@ use clap_complete::{Generator, generate};
 use human_panic::setup_panic;
 use onefetch::cli::Cli;
 use onefetch::config::Config;
-use onefetch::data::build_info;
 use onefetch::data::manifest::ManifestType;
+use onefetch::data::{FieldKind, build_info};
 use onefetch::language::Language;
 use onefetch::options;
 use onefetch::render::Printer;
 use std::io;
-use strum::IntoEnumIterator;
+use strum::{EnumMessage, IntoEnumIterator};
 
 fn main() -> Result<()> {
     setup_panic!();
@@ -27,6 +27,11 @@ fn main() -> Result<()> {
 
     if cli.other.package_managers {
         print_supported_package_managers();
+        return Ok(());
+    }
+
+    if cli.other.list_fields {
+        print_fields();
         return Ok(());
     }
 
@@ -59,6 +64,12 @@ fn print_supported_languages() {
 fn print_supported_package_managers() {
     for p in ManifestType::iter() {
         println!("{p}");
+    }
+}
+
+fn print_fields() {
+    for f in FieldKind::iter() {
+        println!("{f:<20} : {}", f.get_message().unwrap());
     }
 }
 

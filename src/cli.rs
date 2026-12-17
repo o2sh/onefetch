@@ -230,6 +230,9 @@ pub struct OtherArgs {
     /// Prints out supported package managers
     #[arg(long, short)]
     pub package_managers: bool,
+    /// Prints out available fields with description
+    #[arg(long)]
+    pub list_fields: bool,
 }
 
 impl Default for Cli {

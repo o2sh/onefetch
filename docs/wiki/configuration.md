@@ -32,7 +32,7 @@ Values work like on the command line:
 | An option with one value, like `--number-of-authors <NUM>` | a number or a string | `"number-of-authors": 5` |
 | An option with several values, like `--exclude <EXCLUDE>...` | a list | `"exclude": ["*.lock"]` |
 
-The input directory, `--config`, `--languages`, `--package-managers` and `--generate` can only be given on the command line.
+The input directory, `--config`, `--languages`, `--package-managers`, `--list-fields` and `--generate` can only be given on the command line.
 
 ## Example
 

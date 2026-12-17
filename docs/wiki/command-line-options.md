@@ -152,4 +152,7 @@ OTHER:
 
   -p, --package-managers
           Prints out supported package managers
+
+      --list-fields
+          Prints out available fields with description
 ```
