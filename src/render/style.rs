@@ -2,6 +2,7 @@
 //! output they are (`Style`). `colors.rs` decides what each `Style` looks like.
 
 use crate::language::Language;
+use unicode_width::UnicodeWidthStr;
 
 /// Everything that can be colored.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,10 +71,7 @@ impl Line {
     }
 
     pub fn width(&self) -> usize {
-        self.0
-            .iter()
-            .map(|segment| segment.text.chars().count())
-            .sum()
+        self.0.iter().map(|segment| segment.text.width()).sum()
     }
 }
 

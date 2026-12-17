@@ -38,13 +38,18 @@ enum PrinterKind {
 
 impl Printer {
     pub fn new(info: Info, options: &RenderOptions) -> Result<Self> {
-        let image =
+        // Serialized output and --no-art bypass the image backend entirely,
+        // so an unused --image path should not abort the run.
+        let image = if options.output.is_some() || options.no_art {
+            None
+        } else {
             match &options.image {
                 Some(p) => Some(::image::open(p).with_context(|| {
                     format!("Could not load the image file at '{}'", p.display())
                 })?),
                 None => None,
-            };
+            }
+        };
 
         let image_backend = if image.is_some() {
             options
@@ -226,6 +231,32 @@ mod tests {
         let printer = Printer::new(Info::default(), &options).unwrap();
 
         assert!(matches!(printer.kind, PrinterKind::Json));
+    }
+
+    #[test]
+    fn test_image_is_not_loaded_for_text_output() {
+        let options = RenderOptions {
+            output: Some(SerializationFormat::Json),
+            image: Some(std::path::PathBuf::from("/nonexistent/onefetch-image.png")),
+            ..Default::default()
+        };
+
+        let printer = Printer::new(Info::default(), &options).unwrap();
+
+        assert!(matches!(printer.kind, PrinterKind::Json));
+    }
+
+    #[test]
+    fn test_image_is_not_loaded_when_no_art() {
+        let options = RenderOptions {
+            no_art: true,
+            image: Some(std::path::PathBuf::from("/nonexistent/onefetch-image.png")),
+            ..Default::default()
+        };
+
+        let printer = Printer::new(Info::default(), &options).unwrap();
+
+        assert!(matches!(printer.kind, PrinterKind::Plain));
     }
 
     #[test]

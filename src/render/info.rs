@@ -176,6 +176,17 @@ mod test {
     }
 
     #[test]
+    fn test_title_lines_wide_characters() {
+        assert_eq!(
+            title_lines(&title("张三", "")),
+            vec![
+                Line::from(vec![Segment::new("张三", Style::Title)]),
+                Line::from(vec![Segment::new("----", Style::Underline)]),
+            ]
+        );
+    }
+
+    #[test]
     fn test_title_lines_unknown() {
         assert!(title_lines(&title("", "")).is_empty());
     }

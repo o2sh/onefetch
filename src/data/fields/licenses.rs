@@ -28,30 +28,28 @@ impl Detector {
     }
 
     fn detect(&self, dir: &Path, manifest: Option<&Manifest>) -> Result<Vec<String>> {
-        let license_from_manifest = manifest.and_then(|m| m.license.clone()).unwrap_or_default();
-        if license_from_manifest.is_empty() {
-            let mut licenses = fs::read_dir(dir)?
-                .filter_map(std::result::Result::ok)
-                .map(|entry| entry.path())
-                .filter(|entry| {
-                    entry.is_file()
-                        && entry
-                            .file_name()
-                            .map(OsStr::to_string_lossy)
-                            .is_some_and(is_license_file)
-                })
-                .filter_map(|entry| {
-                    let contents = fs::read_to_string(entry).unwrap_or_default();
-                    self.analyze(&contents)
-                })
-                .collect::<Vec<_>>();
+        let mut licenses = fs::read_dir(dir)?
+            .filter_map(std::result::Result::ok)
+            .map(|entry| entry.path())
+            .filter(|entry| {
+                entry.is_file()
+                    && entry
+                        .file_name()
+                        .map(OsStr::to_string_lossy)
+                        .is_some_and(is_license_file)
+            })
+            .filter_map(|entry| {
+                let contents = fs::read_to_string(entry).unwrap_or_default();
+                self.analyze(&contents)
+            })
+            .collect::<Vec<_>>();
 
-            licenses.sort();
-            licenses.dedup();
-            Ok(licenses)
-        } else {
-            Ok(vec![license_from_manifest])
+        licenses.sort();
+        licenses.dedup();
+        if licenses.is_empty() {
+            licenses.extend(manifest.and_then(|m| m.license.clone()));
         }
+        Ok(licenses)
     }
 
     fn analyze(&self, text: &str) -> Option<String> {
@@ -78,9 +76,12 @@ impl Detector {
 }
 
 fn is_license_file<S: AsRef<str>>(file_name: S) -> bool {
-    LICENSE_FILES
-        .iter()
-        .any(|&name| file_name.as_ref().starts_with(name))
+    let file_name = file_name.as_ref().as_bytes();
+    LICENSE_FILES.iter().any(|name| {
+        file_name
+            .get(..name.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(name.as_bytes()))
+    })
 }
 
 #[derive(Serialize)]
@@ -117,6 +118,15 @@ mod test {
     }
 
     #[test]
+    fn test_is_license_file_ignores_case() {
+        for file_name in ["license", "License.md", "license.txt", "Copying", "licence"] {
+            assert!(is_license_file(file_name), "{file_name}");
+        }
+        assert!(!is_license_file("not_license"));
+        assert!(!is_license_file("copyright-notice"));
+    }
+
+    #[test]
     fn test_license_aliases_are_reported() -> Result<()> {
         let detector = Detector::new()?;
         assert_eq!(
@@ -128,7 +138,7 @@ mod test {
     }
 
     #[test]
-    fn should_read_from_manifest_first() -> Result<()> {
+    fn should_prefer_detected_license_over_manifest() -> Result<()> {
         let licenses = Licenses::new(
             Path::new("."),
             Some(&Manifest {
@@ -140,7 +150,7 @@ mod test {
                 license: Some("LICENSE".into()),
             }),
         )?;
-        assert_eq!(licenses.licenses, vec!["LICENSE"]);
+        assert_eq!(licenses.licenses, vec!["MIT"]);
         Ok(())
     }
 }
