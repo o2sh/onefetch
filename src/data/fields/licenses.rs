@@ -28,34 +28,28 @@ impl Detector {
     }
 
     fn detect(&self, dir: &Path, manifest: Option<&Manifest>) -> Result<Vec<String>> {
-        let licenses = {
-            let mut licenses = fs::read_dir(dir)?
-                .filter_map(std::result::Result::ok)
-                .map(|entry| entry.path())
-                .filter(|entry| {
-                    entry.is_file()
-                        && entry
-                            .file_name()
-                            .map(OsStr::to_string_lossy)
-                            .is_some_and(is_license_file)
-                })
-                .filter_map(|entry| {
-                    let contents = fs::read_to_string(entry).unwrap_or_default();
-                    self.analyze(&contents)
-                })
-                .collect::<Vec<_>>();
+        let mut licenses = fs::read_dir(dir)?
+            .filter_map(std::result::Result::ok)
+            .map(|entry| entry.path())
+            .filter(|entry| {
+                entry.is_file()
+                    && entry
+                        .file_name()
+                        .map(OsStr::to_string_lossy)
+                        .is_some_and(is_license_file)
+            })
+            .filter_map(|entry| {
+                let contents = fs::read_to_string(entry).unwrap_or_default();
+                self.analyze(&contents)
+            })
+            .collect::<Vec<_>>();
 
-            licenses.sort();
-            licenses.dedup();
-            licenses
-        };
-
-        let license_from_manifest = manifest.and_then(|m| m.license.clone()).unwrap_or_default();
-        if licenses.is_empty() && !license_from_manifest.is_empty() {
-            Ok(vec![license_from_manifest])
-        } else {
-            Ok(licenses)
+        licenses.sort();
+        licenses.dedup();
+        if licenses.is_empty() {
+            licenses.extend(manifest.and_then(|m| m.license.clone()));
         }
+        Ok(licenses)
     }
 
     fn analyze(&self, text: &str) -> Option<String> {
