@@ -91,7 +91,7 @@ pub enum FieldKind {
     LinesOfCode,
     #[strum(message = "Total size and number of tracked files in the repository")]
     Size,
-    #[strum(message = "License from the manifest, or detected from license files")]
+    #[strum(message = "Detected from license files, or the license from the manifest")]
     Licenses,
 }
 
