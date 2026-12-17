@@ -162,7 +162,7 @@ mod tests {
     fn rejects_bad_options() {
         for text in [
             r#"{"nope": 1}"#,
-            r#"{"list-languages": true}"#,
+            r#"{"languages": true}"#,
             r#"{"number-of-authors": "many"}"#,
             r#"{"no-merges": 1}"#,
             r#"{"activity-months": 5}"#,
