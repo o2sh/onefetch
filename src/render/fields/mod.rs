@@ -18,6 +18,7 @@ mod languages;
 mod last_change;
 mod licenses;
 mod lines_of_code;
+mod manifest;
 mod pending;
 mod project;
 mod size;
@@ -40,6 +41,7 @@ pub(crate) fn view(field: &Field) -> &dyn FieldView {
         Field::Unreleased(f) => f,
         Field::Created(f) => f,
         Field::Languages(f) => f,
+        Field::Manifest(f) => f,
         Field::Dependencies(f) => f,
         Field::Authors(f) => f,
         Field::LastChange(f) => f,
