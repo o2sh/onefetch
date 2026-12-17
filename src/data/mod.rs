@@ -83,7 +83,7 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
     )
     .context("Failed to traverse Git commit history")?;
     let manifests = get_manifests(&repo_path)?;
-    // Multiple manifests detected: none is used, as picking one would be arbitrary.
+    // With several manifests it is unclear which one describes the repository, so none is used.
     let manifest = match manifests.as_slice() {
         [manifest] => Some(manifest),
         _ => None,
