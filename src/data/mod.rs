@@ -2,7 +2,7 @@ use self::builder::InfoBuilder;
 use self::git::{
     get_latest_tag, get_repo_url, get_work_dir, traverse_commit_graph, uses_reftables,
 };
-use self::manifest::get_manifest;
+use self::manifest::get_manifests;
 use self::title::Title;
 use crate::language::{Language, LanguageType};
 use anyhow::{Context, Result, bail};
@@ -82,7 +82,12 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         options.no_merges,
     )
     .context("Failed to traverse Git commit history")?;
-    let manifest = get_manifest(&repo_path)?;
+    let manifests = get_manifests(&repo_path)?;
+    // With several manifests it is unclear which one describes the repository, so none is used.
+    let manifest = match manifests.as_slice() {
+        [manifest] => Some(manifest),
+        _ => None,
+    };
     let repo_url = get_repo_url(&repo, options.hide_token, options.http_url)
         .context("Failed to determine repository URL")?;
     let loc_by_language = loc_by_language_sorted_handle
@@ -94,15 +99,15 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
 
     Ok(InfoBuilder::new(options)
         .title(&repo)
-        .project(&repo, &repo_url, manifest.as_ref())?
-        .description(manifest.as_ref())
+        .project(&repo, &repo_url, manifest)?
+        .description(manifest)
         .head(&repo)?
         .pending(&repo)?
-        .version(latest_tag.as_ref(), manifest.as_ref())
+        .version(latest_tag.as_ref(), manifest)
         .unreleased(&repo, latest_tag.as_ref())?
         .created(&git_metrics)
         .languages(loc_by_language.as_ref(), options.number_of_languages)
-        .dependencies(manifest.as_ref())
+        .dependencies(manifest)
         .authors(&git_metrics, options.number_of_authors, options.email)
         .last_change(&git_metrics)
         .activity(&git_metrics, options.activity_months)
@@ -112,6 +117,6 @@ pub fn build_info(options: &InfoOptions) -> Result<Info> {
         .churn(&repo, &git_metrics.churn_commit_ids, options.churn_files)?
         .lines_of_code(loc_by_language.as_ref())
         .size(&repo)
-        .licenses(&repo_path, manifest.as_ref())?
+        .licenses(&repo_path, manifest)?
         .build(main_language))
 }

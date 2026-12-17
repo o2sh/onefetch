@@ -252,6 +252,40 @@ fn test_repo_with_co_authors(
     Ok(())
 }
 
+#[rstest]
+#[case::single_manifest("single_manifest", Some(("1.0.0", "the rust part")))]
+#[case::multiple_manifests("multiple_manifests", None)]
+fn test_manifest_is_only_used_when_there_is_exactly_one(
+    #[case] name: &str,
+    #[case] expected: Option<(&str, &str)>,
+) -> Result<()> {
+    let repo = named_repo("make_repos_with_manifests.sh", name)?;
+    let cli = Cli {
+        input: repo.path().to_path_buf(),
+        ..Default::default()
+    };
+    let (info_options, _) = options::new(cli, Config::default())?;
+    let info = serde_json::to_value(build_info(&info_options)?)?;
+    let field = |name: &str| {
+        info["infoFields"]
+            .as_array()
+            .and_then(|fields| fields.iter().find_map(|field| field.get(name)))
+            .cloned()
+            .unwrap_or_default()
+    };
+
+    let (version, description) = expected.unzip();
+    assert_eq!(
+        field("VersionInfo")["version"].as_str(),
+        Some(version.unwrap_or(""))
+    );
+    assert_eq!(
+        field("DescriptionInfo")["description"].as_str(),
+        description
+    );
+    Ok(())
+}
+
 #[test]
 fn test_repo_without_code() -> Result<()> {
     let repo = named_repo("make_repo_without_code.sh", "repo_without_code")?;
