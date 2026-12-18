@@ -230,6 +230,9 @@ pub struct OtherArgs {
     /// Prints out supported manifest types
     #[arg(long, short = 'p')]
     pub list_manifest_types: bool,
+    /// Prints out available fields with description
+    #[arg(long)]
+    pub list_fields: bool,
 }
 
 impl Default for Cli {

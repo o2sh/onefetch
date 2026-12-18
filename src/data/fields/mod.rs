@@ -42,28 +42,60 @@ use self::version::Version;
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 /// The fields `--disabled-fields` can turn off.
-#[derive(Clone, Copy, clap::ValueEnum, Debug, Eq, PartialEq, serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    clap::ValueEnum,
+    Debug,
+    Eq,
+    PartialEq,
+    serde::Deserialize,
+    strum::Display,
+    strum::EnumIter,
+    strum::EnumMessage,
+)]
 #[serde(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
 pub enum FieldKind {
+    #[strum(message = "Repository name, remote branch and tag counts")]
     Project,
+    #[strum(message = "Project description from the manifest")]
     Description,
+    #[strum(message = "Current commit hash, branch and remote tracking branch")]
     Head,
+    #[strum(message = "Number of modified, added and deleted files not yet committed")]
     Pending,
+    #[strum(message = "Latest tag, or the manifest version if there is no tag")]
     Version,
+    #[strum(message = "Number of commits since the latest tag")]
     Unreleased,
+    #[strum(message = "Time since the first commit")]
     Created,
+    #[strum(message = "Language breakdown by lines of code")]
     Languages,
+    #[strum(message = "Type of the detected manifest")]
     Manifest,
+    #[strum(message = "Number of dependencies, from the manifest")]
     Dependencies,
+    #[strum(message = "Top authors by share of commits, co-authors included")]
     Authors,
+    #[strum(message = "Time since the last commit")]
     LastChange,
+    #[strum(message = "Commits per month over the last 3, 6 or 12 months")]
     Activity,
+    #[strum(message = "Total number of authors, co-authors included")]
     Contributors,
+    #[strum(message = "Remote repository URL")]
     Url,
+    #[strum(message = "Total number of commits")]
     Commits,
+    #[strum(message = "Files changed most in the latest (N) commits")]
     Churn,
+    #[strum(message = "Total lines of code")]
     LinesOfCode,
+    #[strum(message = "Total size and number of tracked files in the repository")]
     Size,
+    #[strum(message = "Detected from license files, or the license from the manifest")]
     Licenses,
 }
 

@@ -152,4 +152,7 @@ OTHER:
 
   -p, --list-manifest-types
           Prints out supported manifest types
+
+      --list-fields
+          Prints out available fields with description
 ```
