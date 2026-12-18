@@ -20,13 +20,13 @@ fn main() -> Result<()> {
 
     let cli = Cli::parse();
 
-    if cli.other.languages {
+    if cli.other.list_languages {
         print_supported_languages();
         return Ok(());
     }
 
-    if cli.other.package_managers {
-        print_supported_package_managers();
+    if cli.other.list_manifest_types {
+        print_supported_manifest_types();
         return Ok(());
     }
 
@@ -61,7 +61,7 @@ fn print_supported_languages() {
     }
 }
 
-fn print_supported_package_managers() {
+fn print_supported_manifest_types() {
     for p in ManifestType::iter() {
         println!("{p}");
     }

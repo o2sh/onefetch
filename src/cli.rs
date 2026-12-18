@@ -225,11 +225,11 @@ pub struct OtherArgs {
     #[arg(long, value_name = "CONFIG", value_hint = ValueHint::FilePath)]
     pub config: Option<PathBuf>,
     /// Prints out supported languages
-    #[arg(long, short)]
-    pub languages: bool,
-    /// Prints out supported package managers
-    #[arg(long, short)]
-    pub package_managers: bool,
+    #[arg(long, short = 'l')]
+    pub list_languages: bool,
+    /// Prints out supported manifest types
+    #[arg(long, short = 'p')]
+    pub list_manifest_types: bool,
     /// Prints out available fields with description
     #[arg(long)]
     pub list_fields: bool,
