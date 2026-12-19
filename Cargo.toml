@@ -51,7 +51,7 @@ gix = { version = "0.91.0", default-features = false, features = [
     "sha256",
     "anyhow",
 ] }
-human-panic = "2.0.8"
+human-panic = "2.0.9"
 image = { version = "0.25.10", default-features = false, features = [
     "color_quant",
     "jpeg",
