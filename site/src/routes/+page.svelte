@@ -16,8 +16,15 @@
   const languageTypes = [...new Set(languages.map(({ type }) => type))];
 
   let selectedTypes = $state([...languageTypes]);
+  let query = $state('');
+  let showFilters = $state(false);
+
   let filteredLanguages = $derived(
-    languages.filter(({ type }) => selectedTypes.includes(type))
+    languages.filter(
+      ({ name, type }) =>
+        selectedTypes.includes(type) &&
+        name.toLowerCase().includes(query.trim().toLowerCase())
+    )
   );
 
   let release: { tag_name: string; html_url: string } | undefined = $state();
@@ -64,27 +71,42 @@
     </a>
   </p>
 
-  <details>
-    <summary>
-      <h3>Languages <small>({filteredLanguages.length})</small></h3>
-      <span class="button">Filter by type</span>
-    </summary>
-    <div class="checkbox-group">
-      {#each languageTypes as type (type)}
-        <label>
-          <input type="checkbox" value={type} bind:group={selectedTypes} />
-          {type}
-        </label>
-      {/each}
+  <h3>Languages <small>({filteredLanguages.length})</small></h3>
+
+  <div class="toolbar">
+    <input
+      type="search"
+      placeholder="Search languages"
+      aria-label="Search languages"
+      bind:value={query} />
+    <button
+      type="button"
+      aria-expanded={showFilters}
+      aria-controls="type-filter"
+      onclick={() => (showFilters = !showFilters)}>
+      Filter by type
+    </button>
+  </div>
+
+  {#if showFilters}
+    <div id="type-filter">
+      <div class="checkbox-group">
+        {#each languageTypes as type (type)}
+          <label>
+            <input type="checkbox" value={type} bind:group={selectedTypes} />
+            {type}
+          </label>
+        {/each}
+      </div>
+      <small>
+        Note: By default, onefetch will only recognize <strong>
+          programming
+        </strong>
+        and <strong>markup</strong> types. Use the
+        <code>--language-types</code> flag to configure.
+      </small>
     </div>
-    <small>
-      Note: By default, onefetch will only recognize <strong>
-        programming
-      </strong>
-      and <strong>markup</strong> types. Use the
-      <code>--language-types</code> flag to configure.
-    </small>
-  </details>
+  {/if}
 
   {#each filteredLanguages as language (language.name)}
     <AsciiPreview
@@ -92,6 +114,8 @@
       ascii={language.ascii}
       colors={language.colors}
       icon={language.icon} />
+  {:else}
+    <p class="empty">No languages match your search.</p>
   {/each}
 </main>
 
@@ -107,26 +131,32 @@
     color: white;
   }
 
-  summary {
+  .toolbar {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 3rem;
+    gap: 1rem;
     margin-bottom: 1.5rem;
-    cursor: pointer;
-    list-style: none;
   }
 
-  summary::-webkit-details-marker {
-    display: none;
+  .toolbar input,
+  .toolbar button {
+    font: inherit;
   }
 
-  summary h3 {
+  .toolbar input {
+    flex: 1;
+    min-width: 0;
     margin: 0;
+    /* iOS Safari zooms into inputs below 16px on focus. */
+    font-size: max(16px, 1em);
   }
 
-  .checkbox-group {
-    margin-top: 1.5rem;
+  #type-filter {
+    margin-bottom: 1.5rem;
+  }
+
+  .empty {
+    text-align: center;
+    margin-top: 3rem;
   }
 
   .checkbox-group label {
