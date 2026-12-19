@@ -30,6 +30,13 @@
   });
 </script>
 
+<svelte:head>
+  <title>Onefetch</title>
+  <meta
+    name="description"
+    content="Every language supported by onefetch, rendered as it appears in a terminal." />
+</svelte:head>
+
 <Toaster position="bottom-center" />
 
 <header>
@@ -44,8 +51,8 @@
 </header>
 <main>
   <p>
-    Every language supported by onefetch, rendered as it appears in your
-    terminal. Data sourced from <a
+    Every language supported by onefetch, rendered as it appears in a terminal.
+    Data sourced from <a
       href="https://raw.githubusercontent.com/o2sh/onefetch/main/languages.yaml">
       <code>Languages.yaml</code>
     </a>.
