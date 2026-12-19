@@ -1,87 +1,68 @@
 <script lang="ts">
-  import AsciiPreview from './AsciiPreview.svelte';
-  import data from '../../../languages.yaml';
-  import type { Languages, Language } from '../../../languages.yaml';
   import { onMount } from 'svelte';
-  import { writable, derived } from 'svelte/store';
   import { Toaster } from 'svelte-hot-french-toast';
+  import data from '../../../languages.yaml';
+  import AsciiPreview from './AsciiPreview.svelte';
   import '../app.css';
 
-  let tagName: string;
-  let htmlUrl: string;
-  let showMenu: boolean;
+  const languages = Object.entries(data).map(([name, language]) => ({
+    name,
+    ...language,
+    icon: language.icon
+      ? String.fromCodePoint(parseInt(language.icon.slice(3, -1), 16))
+      : '\u{25CF}'
+  }));
 
-  const languages: Language[] = Object.entries(data as Languages).map(
-    ([name, { type, ascii, colors, icon }]) => ({
-      name,
-      type,
-      ascii,
-      colors,
-      icon
-    })
+  const languageTypes = [...new Set(languages.map(({ type }) => type))];
+
+  let selectedTypes = $state([...languageTypes]);
+  let query = $state('');
+  let showFilters = $state(false);
+
+  let filteredLanguages = $derived(
+    languages.filter(
+      ({ name, type }) =>
+        selectedTypes.includes(type) &&
+        name.toLowerCase().includes(query.trim().toLowerCase())
+    )
   );
 
-  const languageTypes: string[] = Array.from(
-    new Set<string>(Object.values(data as Languages).map(({ type }) => type))
-  );
-
-  const filter = writable({
-    checkboxes: languageTypes
-  });
-
-  const filteredLanguages = derived(filter, ($filter) => {
-    return languages.filter(({ type }) => $filter.checkboxes.includes(type));
-  });
-
-  function escapeToUnicode(unicodeEscape: string): string {
-    if (unicodeEscape) {
-      let codePoint = parseInt(unicodeEscape.slice(3, -1), 16); // extract the relevent portion of the escape
-      return String.fromCodePoint(codePoint);
-    } else {
-      return '\u{25CF}';
-    }
-  }
+  let release: { tag_name: string; html_url: string } | undefined = $state();
 
   onMount(async () => {
     const response = await fetch(
       'https://api.github.com/repos/o2sh/onefetch/releases/latest'
     );
-    const data = await response.json();
-
-    tagName = data.tag_name;
-    htmlUrl = data.html_url;
+    if (response.ok) release = await response.json();
   });
 </script>
+
+<svelte:head>
+  <title>Onefetch</title>
+  <meta
+    name="description"
+    content="Every language supported by onefetch, rendered as it appears in a terminal." />
+</svelte:head>
 
 <Toaster position="bottom-center" />
 
 <header>
-  {#if tagName && htmlUrl}
+  {#if release}
     <div class="banner">
-      Onefetch {tagName} is here 🎉
+      Onefetch {release.tag_name} is here 🎉
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-      <a href={htmlUrl}>Learn More</a>📝
+      <a href={release.html_url}>Learn More</a>📝
     </div>
   {/if}
   <h1>Onefetch</h1>
-  <p>
-    <small>
-      <a href="https://github.com/o2sh/onefetch">github</a> |
-      <a href="https://github.com/o2sh/onefetch/wiki">wiki</a>
-      | built with ❤ by
-      <a href="https://github.com/spenserblack">@spenserblack</a> and
-      <a href="https://github.com/o2sh">@o2sh</a>
-    </small>
-  </p>
 </header>
 <main>
   <p>
-    This page displays an ASCII preview for all the programming languages
-    supported by onefetch. Like the binary, the data is sourced from the <a
+    Every language supported by onefetch, rendered as it appears in a terminal.
+    Data sourced from <a
       href="https://raw.githubusercontent.com/o2sh/onefetch/main/languages.yaml">
       <code>Languages.yaml</code>
-    </a> file, and the layout aims to replicate how the logo would appear inside a
-    terminal.
+    </a>.
   </p>
   <p>
     Suggestions and PRs are welcome at <a
@@ -89,41 +70,52 @@
       github.com/o2sh/onefetch
     </a>
   </p>
-  <div class="title">
-    <h3>Languages <small>({$filteredLanguages.length})</small></h3>
-    <button on:click={() => (showMenu = !showMenu)}>Filter by type</button>
+
+  <h3>Languages <small>({filteredLanguages.length})</small></h3>
+
+  <div class="toolbar">
+    <input
+      type="search"
+      placeholder="Search languages"
+      aria-label="Search languages"
+      bind:value={query} />
+    <button
+      type="button"
+      aria-expanded={showFilters}
+      aria-controls="type-filter"
+      onclick={() => (showFilters = !showFilters)}>
+      Filter by type
+    </button>
   </div>
 
-  <div class:hide={!showMenu}>
-    <div class="checkbox-group">
-      {#each languageTypes as type (type)}
-        <label for={type}>
-          <input
-            id={type}
-            type="checkbox"
-            value={type}
-            bind:group={$filter.checkboxes} />
-          {type}
-        </label>
-      {/each}
+  {#if showFilters}
+    <div id="type-filter">
+      <div class="checkbox-group">
+        {#each languageTypes as type (type)}
+          <label>
+            <input type="checkbox" value={type} bind:group={selectedTypes} />
+            {type}
+          </label>
+        {/each}
+      </div>
+      <small>
+        Note: By default, onefetch will only recognize <strong>
+          programming
+        </strong>
+        and <strong>markup</strong> types. Use the
+        <code>--language-types</code> flag to configure.
+      </small>
     </div>
-    <small>
-      Note: By default, onefetch will only recognize <strong>
-        programming
-      </strong>
-      and <strong>markup</strong> types. Use the
-      <code>--language-types</code> flag to configure.
-    </small>
-  </div>
+  {/if}
 
-  {#each $filteredLanguages as language (language.name)}
+  {#each filteredLanguages as language (language.name)}
     <AsciiPreview
       name={language.name}
-      ansi={language.colors.ansi}
-      hex={language.colors.hex}
       ascii={language.ascii}
-      chipColor={language.colors.chip}
-      chipIcon={escapeToUnicode(language.icon)} />
+      colors={language.colors}
+      icon={language.icon} />
+  {:else}
+    <p class="empty">No languages match your search.</p>
   {/each}
 </main>
 
@@ -139,29 +131,36 @@
     color: white;
   }
 
-  .title {
+  .toolbar {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 3rem;
+    gap: 1rem;
     margin-bottom: 1.5rem;
   }
 
-  .title h3 {
-    margin-bottom: 0;
-    margin-top: 0;
+  .toolbar input,
+  .toolbar button {
+    font: inherit;
   }
 
-  .checkbox-group {
-    margin-top: 1.5rem;
+  .toolbar input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    /* iOS Safari zooms into inputs below 16px on focus. */
+    font-size: max(16px, 1em);
+  }
+
+  #type-filter {
+    margin-bottom: 1.5rem;
+  }
+
+  .empty {
+    text-align: center;
+    margin-top: 3rem;
   }
 
   .checkbox-group label {
     width: fit-content;
     text-transform: capitalize;
-  }
-
-  .hide {
-    display: none;
   }
 </style>
