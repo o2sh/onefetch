@@ -1,0 +1,7 @@
+{
+    "name": "legacy_package",
+    "description": "description for legacy_package",
+    "version": "2.0.0",
+    "dependencies": { "left-pad": "^1.3.0" },
+    "license": { "type": "MIT", "url": "https://example.com/license" }
+}
