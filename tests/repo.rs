@@ -297,3 +297,22 @@ fn test_repo_without_code() -> Result<()> {
     let _info = build_info(&info_options).expect("no error");
     Ok(())
 }
+
+#[test]
+fn test_repo_with_zero_epoch_tagged_commit() -> Result<()> {
+    let repo = named_repo("make_zero_epoch_tagged_repo.sh", "zero_epoch_tagged_repo")?;
+    let cli: Cli = Cli {
+        input: repo.path().to_path_buf(),
+        ..Default::default()
+    };
+    let (info_options, _) = options::new(cli, Config::default())?;
+    let info = build_info(&info_options).expect("no error");
+
+    let json = serde_json::to_value(&info)?;
+    let version = json["infoFields"]
+        .as_array()
+        .and_then(|fields| fields.iter().find_map(|field| field.get("VersionInfo")))
+        .and_then(|version| version["version"].as_str());
+    assert_eq!(version, Some("v1"));
+    Ok(())
+}

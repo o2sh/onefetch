@@ -9,7 +9,9 @@ pub struct LatestTag {
 
 pub fn get_latest_tag(repo: &Repository) -> Result<Option<LatestTag>> {
     let mut latest: Option<LatestTag> = None;
-    let mut most_recent = 0;
+    // Commit times can be zero or negative, so any valid time must beat the
+    // initial value rather than only times after the Unix epoch.
+    let mut most_recent = i64::MIN;
 
     for tag in repo.references()?.tags()?.peeled()?.filter_map(Result::ok) {
         if let Ok(commit) = tag.id().object()?.try_into_commit() {
