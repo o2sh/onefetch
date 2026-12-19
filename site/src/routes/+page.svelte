@@ -44,12 +44,11 @@
 </header>
 <main>
   <p>
-    This page displays an ASCII preview for all the programming languages
-    supported by onefetch. Like the binary, the data is sourced from the <a
+    Every language supported by onefetch, rendered as it appears in your
+    terminal. Data sourced from <a
       href="https://raw.githubusercontent.com/o2sh/onefetch/main/languages.yaml">
       <code>Languages.yaml</code>
-    </a> file, and the layout aims to replicate how the logo would appear inside a
-    terminal.
+    </a>.
   </p>
   <p>
     Suggestions and PRs are welcome at <a
