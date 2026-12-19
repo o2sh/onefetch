@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.5.0 (2026-12-20)
+
+### Breaking Changes
+
+- `--languages` is renamed to `--list-languages` and `--package-managers` to `--list-manifest-types`. `-l` still works, but the `-p` short flag is removed by @o2sh in https://github.com/o2sh/onefetch/pull/1982 and a2484489f2d51826c316a56085d1d035ec898735
+- Dependencies now shows only the count; the manifest type moves to a new Manifest field. In JSON/YAML output, read `manifestType` from the new `ManifestInfo` entry instead of `DependenciesInfo` by @o2sh in https://github.com/o2sh/onefetch/pull/1981
+- When a repository has several manifests (e.g. `Cargo.toml` and `package.json`), none is used, so the description, dependencies and manifest version are hidden instead of coming from a random one by @Andrew-Velox in https://github.com/o2sh/onefetch/pull/1979
+- Licenses detected from license files now take precedence over the license in the manifest by @o2sh in https://github.com/o2sh/onefetch/pull/1980
+
+### New Features
+
+- `--list-fields` prints every info field with a short description by @o2sh in https://github.com/o2sh/onefetch/pull/1971
+- New Manifest field showing the type of the detected manifest (Npm, Cargo or PyProject) by @o2sh in https://github.com/o2sh/onefetch/pull/1981
+- Add Fennel language support by @sully-vian in https://github.com/o2sh/onefetch/pull/1935
+- Add Janet language support by @supraerror in https://github.com/o2sh/onefetch/pull/1984
+
+### Bug Fixes
+
+- The Project field falls back to the manifest name when the repository has no remote by @dashitongzhi in https://github.com/o2sh/onefetch/pull/1991
+- `--image` now skipped when used with `-o` or `--no-art` by @passionworkeer in https://github.com/o2sh/onefetch/pull/1975
+- License files named in lower or mixed case (e.g. `license`, `License.md`) are now detected by @v3rysp3d in https://github.com/o2sh/onefetch/pull/1970
+- The title underline has the right length when the name contains wide characters (e.g. CJK or emoji) by @passionworkeer in https://github.com/o2sh/onefetch/pull/1969
+- `--number-separator` now applies to the Pending counts by @passionworkeer in https://github.com/o2sh/onefetch/pull/1967
+
 ## 3.4.0 (2026-12-12)
 
 ### Breaking Changes
