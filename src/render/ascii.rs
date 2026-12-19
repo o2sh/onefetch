@@ -72,19 +72,16 @@ impl<'a> AsciiArt<'a> {
 }
 
 fn get_min_start_max_end(lines: &[&str]) -> (usize, usize) {
-    if lines.is_empty() {
-        return (0, 0);
-    }
     lines
         .iter()
-        .map(|line| {
+        .filter_map(|line| {
             let line_start = Tokens(line).leading_spaces();
             let line_end = Tokens(line).true_length();
-            (line_start, line_end)
+            // Blank interior rows have no tokens to trim against.
+            (line_end != 0).then_some((line_start, line_end))
         })
-        .fold((usize::MAX, 0), |(acc_s, acc_e), (line_s, line_e)| {
-            (acc_s.min(line_s), acc_e.max(line_e))
-        })
+        .reduce(|(acc_s, acc_e), (line_s, line_e)| (acc_s.min(line_s), acc_e.max(line_e)))
+        .unwrap_or((0, 0))
 }
 
 /// Produces a series of lines which have been automatically truncated to the
@@ -423,6 +420,11 @@ mod test {
                 .collect::<Vec<_>>(),
             Tokens("{1}{5} {9} a").collect::<Vec<_>>()
         );
+    }
+
+    #[test]
+    fn an_interior_blank_row_does_not_change_the_art_width() {
+        assert_eq!(AsciiArt::new("  {0}AB\n\n  {0}CD").width(), 2);
     }
 
     #[test]
