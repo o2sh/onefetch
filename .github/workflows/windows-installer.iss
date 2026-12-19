@@ -24,7 +24,13 @@ DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only.)
 ;PrivilegesRequired=lowest
 OutputDir=..\..
+#ifdef MyAppArch
+OutputBaseFilename=onefetch-setup-{#MyAppArch}
+ArchitecturesAllowed={#MyAppArch}
+ArchitecturesInstallIn64BitMode={#MyAppArch}
+#else
 OutputBaseFilename=onefetch-setup
+#endif
 SetupIconFile=..\..\assets\onefetch.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma
