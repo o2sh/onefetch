@@ -53,10 +53,12 @@ pub struct InfoOptions {
     pub language_types: Vec<LanguageType>,
 }
 
+/// Avoids decoding the same Git objects several times.
+const OBJECT_CACHE_BYTES: usize = 4 * 1024 * 1024;
+
 pub fn build_info(options: &InfoOptions) -> Result<Info> {
     let mut repo = gix::discover(&options.input)?;
-    // Having an object cache is important for getting much better traversal and diff performance.
-    repo.object_cache_size_if_unset(4 * 1024 * 1024);
+    repo.object_cache_size_if_unset(OBJECT_CACHE_BYTES);
     if uses_reftables(&repo) {
         // TODO: remove once gitoxide supports reftable
         bail!("reftable repositories are not yet supported");
