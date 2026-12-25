@@ -3,7 +3,7 @@ use crate::data::title::Title;
 use crate::render::RenderOptions;
 use crate::render::colors::{TextColors, ansi_color};
 use crate::render::fields::{FieldView, view};
-use crate::render::style::{Line, text};
+use crate::render::text::{Line, text};
 
 pub fn info_lines(info: &Info, options: &RenderOptions) -> Vec<Line> {
     let colors = TextColors::new(options, info.main_language);

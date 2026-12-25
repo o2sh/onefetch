@@ -2,7 +2,7 @@ use super::FieldView;
 use crate::data::fields::activity::Activity;
 use crate::render::RenderOptions;
 use crate::render::colors::ansi_color;
-use crate::render::style::{Line, text};
+use crate::render::text::{Line, text};
 
 const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 

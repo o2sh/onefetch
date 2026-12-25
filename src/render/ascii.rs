@@ -5,7 +5,7 @@
 //!
 //! ```rust,no_run
 //! use onefetch::render::ascii::AsciiArt;
-//! use onefetch::render::style::Line;
+//! use onefetch::render::text::Line;
 //!
 //! const ASCII: &str = r#"
 //! {2}            .:--::////::--.`
@@ -35,7 +35,7 @@
 //!
 
 use super::colors::DEFAULT;
-use super::style::{Line, text};
+use super::text::{Line, text};
 use owo_colors::DynColors;
 
 /// The lines of an ascii template, truncated to the correct width.
@@ -276,7 +276,7 @@ fn char_token<'a>(s: &'a str) -> ParseResult<'a, Token> {
 mod test {
     use super::*;
     use crate::render::colors::ansi_color;
-    use crate::render::style::Segment;
+    use crate::render::text::Segment;
 
     #[test]
     fn test_get_min_start_max_end() {

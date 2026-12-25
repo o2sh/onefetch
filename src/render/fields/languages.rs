@@ -3,7 +3,7 @@ use crate::data::fields::languages::{LanguageWithPercentage, Languages};
 use crate::language::{DEFAULT_CHIP_ICON, Language};
 use crate::render::RenderOptions;
 use crate::render::colors::ansi_color;
-use crate::render::style::{Line, text};
+use crate::render::text::{Line, text};
 use owo_colors::DynColors;
 
 const LANGUAGES_BAR_LENGTH: usize = 26;

@@ -5,7 +5,7 @@ use super::ascii::AsciiArt;
 use super::colors::ascii_colors;
 use super::image::{self, ImageBackend};
 use super::info::info_lines;
-use super::style::{Line, Segment, text};
+use super::text::{Line, Segment, text};
 use super::{RenderOptions, SerializationFormat};
 use crate::data::Info;
 use crate::language::Language;
