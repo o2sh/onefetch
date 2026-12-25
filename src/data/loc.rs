@@ -82,9 +82,41 @@ fn get_locs(
         hidden: Some(include_hidden),
         ..tokei::Config::default()
     };
+    // An absolute path gives `anchor_glob` the prefix of every path tokei walks.
+    let dir = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
+    let globs_to_exclude: Vec<String> = globs_to_exclude
+        .iter()
+        .map(|glob| anchor_glob(glob, &dir))
+        .collect();
     let ignored: Vec<&str> = globs_to_exclude.iter().map(AsRef::as_ref).collect();
     languages.get_statistics(&[&dir], &ignored, &tokei_config);
     languages
+}
+
+/// Makes a glob containing a path relative to `dir`: tokei would resolve it
+/// from the current directory. As in `.gitignore`, a glob without a slash,
+/// other than a trailing one, matches at any depth.
+fn anchor_glob(glob: &str, dir: &Path) -> String {
+    if !glob.trim_end_matches('/').contains('/') {
+        return glob.to_string();
+    }
+    let mut root = String::new();
+    for c in dir.to_string_lossy().chars() {
+        if std::path::is_separator(c) {
+            root.push('/');
+        } else {
+            if "*?[]{}\\".contains(c) {
+                root.push('\\');
+            }
+            root.push(c);
+        }
+    }
+    // Only the first slash marks the glob as anchored, the root keeps its own.
+    format!(
+        "/{}/{}",
+        root.trim_end_matches('/'),
+        glob.trim_start_matches('/')
+    )
 }
 
 fn filter_languages_on_type(types: &[LanguageType]) -> Vec<tokei::LanguageType> {
@@ -240,6 +272,39 @@ mod test {
         assert!(tokei_types.contains(&tokei::LanguageType::Cpp));
         assert!(tokei_types.contains(&tokei::LanguageType::CppHeader));
         assert!(tokei_types.contains(&tokei::LanguageType::CppModule));
+    }
+
+    #[test]
+    fn excluded_paths_are_relative_to_the_scanned_directory() {
+        let loc = |dir: &Path, glob: &str| -> usize {
+            get_loc_by_language_sorted(dir, &[glob.into()], &[LanguageType::Programming], false)
+                .unwrap()
+                .iter()
+                .map(|(_, loc)| loc)
+                .sum()
+        };
+        let absolute = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+
+        for dir in [Path::new("src"), &absolute] {
+            let without_images = loc(dir, "image");
+            assert!(without_images < loc(dir, "no-such-file"));
+            assert_eq!(loc(dir, "render/image"), without_images);
+            assert_eq!(loc(dir, "/render/image/"), without_images);
+            assert_eq!(loc(dir, "render/image/*.rs"), without_images);
+            // Not at the root of the scanned directory.
+            assert_eq!(loc(dir, "/image"), loc(dir, "no-such-file"));
+        }
+    }
+
+    #[test]
+    fn anchor_glob_escapes_the_directory() {
+        let dir = Path::new("/home/me/[old] app");
+
+        assert_eq!(
+            anchor_glob("src/*.rs", dir),
+            "//home/me/\\[old\\] app/src/*.rs"
+        );
+        assert_eq!(anchor_glob("vendor/", dir), "vendor/");
     }
 
     #[test]
