@@ -287,10 +287,10 @@ fn test_manifest_is_only_used_when_there_is_exactly_one(
 }
 
 #[test]
-fn test_pending_counts_staged_and_unstaged_changes_once_per_file() -> Result<()> {
+fn test_pending_separates_staged_and_unstaged_changes() -> Result<()> {
     let repo = named_repo(
-        "make_repo_with_staged_changes.sh",
-        "repo_with_staged_changes",
+        "make_repo_with_pending_changes.sh",
+        "repo_with_pending_changes",
     )?;
     let cli: Cli = Cli {
         input: repo.path().to_path_buf(),
@@ -303,7 +303,10 @@ fn test_pending_counts_staged_and_unstaged_changes_once_per_file() -> Result<()>
         .and_then(|fields| fields.iter().find_map(|field| field.get("PendingInfo")));
     assert_eq!(
         pending,
-        Some(&serde_json::json!({ "added": 4, "deleted": 3, "modified": 3 }))
+        Some(&serde_json::json!({
+            "staged": { "modified": 2, "added": 2, "deleted": 1, "renamed": 1 },
+            "unstaged": { "modified": 3, "added": 1, "deleted": 1, "renamed": 0 },
+        }))
     );
 
     Ok(())
