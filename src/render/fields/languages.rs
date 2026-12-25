@@ -1,8 +1,10 @@
 use super::FieldView;
 use crate::data::fields::languages::{LanguageWithPercentage, Languages};
-use crate::language::DEFAULT_CHIP_ICON;
+use crate::language::{DEFAULT_CHIP_ICON, Language};
 use crate::render::RenderOptions;
-use crate::render::style::{LanguageEntry, Line, Segment, Style};
+use crate::render::colors::ansi_color;
+use crate::render::style::{Line, text};
+use owo_colors::DynColors;
 
 const LANGUAGES_BAR_LENGTH: usize = 26;
 
@@ -12,7 +14,7 @@ const LANGUAGES_PER_LINE: usize = 2;
 struct LanguageDisplayData {
     language: String,
     percentage: f64,
-    entry: LanguageEntry,
+    color: DynColors,
     chip_icon: char,
 }
 
@@ -37,10 +39,7 @@ fn prepare_languages(languages: &Languages, options: &RenderOptions) -> Vec<Lang
             )| LanguageDisplayData {
                 language: language.to_string(),
                 percentage,
-                entry: LanguageEntry {
-                    language: Some(language),
-                    rank,
-                },
+                color: language_color(language, rank, options.true_color),
                 chip_icon: language.chip_icon(options.nerd_fonts),
             },
         )
@@ -49,14 +48,20 @@ fn prepare_languages(languages: &Languages, options: &RenderOptions) -> Vec<Lang
         display_data.push(LanguageDisplayData {
             language: "Other".to_string(),
             percentage,
-            entry: LanguageEntry {
-                language: None,
-                rank: display_data.len(),
-            },
+            color: ansi_color(7),
             chip_icon: DEFAULT_CHIP_ICON,
         });
     }
     display_data
+}
+
+/// A language's own color with true colors, otherwise red to cyan in turn.
+fn language_color(language: Language, rank: usize, true_color: bool) -> DynColors {
+    if true_color {
+        language.chip_color()
+    } else {
+        ansi_color(1 + (rank % 6) as u8)
+    }
 }
 
 /// The share of the languages left out by `--number-of-languages`, if any.
@@ -76,7 +81,7 @@ fn build_language_bar(languages: &[LanguageDisplayData]) -> Line {
         .iter()
         .map(|language| {
             let width = (language.percentage / 100. * LANGUAGES_BAR_LENGTH as f64).round() as usize;
-            Segment::new(" ".repeat(width.max(1)), Style::LanguageBar(language.entry))
+            text(" ".repeat(width.max(1))).background(language.color)
         })
         .collect::<Vec<_>>()
         .into()
@@ -86,14 +91,11 @@ fn build_legend_line(languages: &[LanguageDisplayData]) -> Line {
     let mut segments = Vec::new();
     for language in languages {
         if !segments.is_empty() {
-            segments.push(Segment::plain(" "));
+            segments.push(text(" "));
         }
-        segments.push(Segment::new(
-            language.chip_icon,
-            Style::LanguageChip(language.entry),
-        ));
-        segments.push(Segment::plain(" "));
-        segments.push(Segment::value(language.label()));
+        segments.push(text(language.chip_icon).color(language.color));
+        segments.push(text(" "));
+        segments.push(text(language.label()));
     }
     segments.into()
 }
@@ -121,7 +123,7 @@ impl FieldView for Languages {
 #[cfg(test)]
 mod test {
     use super::*;
-    use crate::language::Language;
+    use rstest::rstest;
 
     fn language(language: Language, percentage: f64) -> LanguageWithPercentage {
         LanguageWithPercentage {
@@ -130,28 +132,21 @@ mod test {
         }
     }
 
-    fn entry(language: Option<Language>, rank: usize) -> LanguageEntry {
-        LanguageEntry { language, rank }
-    }
-
     #[test]
     fn test_display_languages() {
         let languages = Languages {
             languages_with_percentage: vec![language(Language::Go, 100_f64)],
         };
-        let go = entry(Some(Language::Go), 0);
+        let red = ansi_color(1);
 
         assert_eq!(
             languages.value(&RenderOptions::default()),
             vec![
-                Line::from(vec![Segment::new(
-                    " ".repeat(LANGUAGES_BAR_LENGTH),
-                    Style::LanguageBar(go),
-                )]),
+                Line::from(vec![text(" ".repeat(LANGUAGES_BAR_LENGTH)).background(red)]),
                 Line::from(vec![
-                    Segment::new(DEFAULT_CHIP_ICON, Style::LanguageChip(go)),
-                    Segment::plain(" "),
-                    Segment::value("Go (100.0 %)"),
+                    text(DEFAULT_CHIP_ICON).color(red),
+                    text(" "),
+                    text("Go (100.0 %)"),
                 ]),
             ]
         );
@@ -159,19 +154,19 @@ mod test {
 
     #[test]
     fn test_build_language_bar_multiple_languages() {
-        let rust = entry(Some(Language::Rust), 0);
-        let python = entry(Some(Language::Python), 1);
+        let rust = ansi_color(1);
+        let python = ansi_color(2);
         let languages: Vec<LanguageDisplayData> = vec![
             LanguageDisplayData {
                 language: "Rust".to_string(),
                 percentage: 60.0,
-                entry: rust,
+                color: rust,
                 chip_icon: DEFAULT_CHIP_ICON,
             },
             LanguageDisplayData {
                 language: "Python".to_string(),
                 percentage: 40.0,
-                entry: python,
+                color: python,
                 chip_icon: DEFAULT_CHIP_ICON,
             },
         ];
@@ -181,8 +176,8 @@ mod test {
         let python_bar_width = (0.4 * LANGUAGES_BAR_LENGTH as f64).round() as usize;
 
         let expected_result = Line::from(vec![
-            Segment::new(" ".repeat(rust_bar_width), Style::LanguageBar(rust)),
-            Segment::new(" ".repeat(python_bar_width), Style::LanguageBar(python)),
+            text(" ".repeat(rust_bar_width)).background(rust),
+            text(" ".repeat(python_bar_width)).background(python),
         ]);
 
         assert_eq!(result, expected_result);
@@ -203,24 +198,37 @@ mod test {
             LanguageDisplayData {
                 language: Language::Go.to_string(),
                 percentage: 40_f64,
-                entry: entry(Some(Language::Go), 0),
+                color: ansi_color(1),
                 chip_icon: DEFAULT_CHIP_ICON,
             },
             LanguageDisplayData {
                 language: Language::Erlang.to_string(),
                 percentage: 30_f64,
-                entry: entry(Some(Language::Erlang), 1),
+                color: ansi_color(2),
                 chip_icon: DEFAULT_CHIP_ICON,
             },
             LanguageDisplayData {
                 language: "Other".to_string(),
                 percentage: 30_f64,
-                entry: entry(None, 2),
+                color: ansi_color(7),
                 chip_icon: DEFAULT_CHIP_ICON,
             },
         ];
 
         assert_eq!(result, expected_result);
+    }
+
+    #[rstest]
+    #[case(0, false, ansi_color(1))]
+    #[case(5, false, ansi_color(6))]
+    #[case(6, false, ansi_color(1))]
+    #[case(0, true, Language::Go.chip_color())]
+    fn test_language_color(
+        #[case] rank: usize,
+        #[case] true_color: bool,
+        #[case] expected: DynColors,
+    ) {
+        assert_eq!(language_color(Language::Go, rank, true_color), expected);
     }
 
     #[test]

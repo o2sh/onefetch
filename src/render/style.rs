@@ -1,64 +1,40 @@
-//! The lines onefetch prints, made of segments that each say which part of the
-//! output they are (`Style`). `colors.rs` decides what each `Style` looks like.
+//! The lines onefetch prints, made of colored text.
 
-use crate::language::Language;
+use owo_colors::DynColors;
 use unicode_width::UnicodeWidthStr;
 
-/// Everything that can be colored.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Style {
-    // The parts `--text-colors` colors, in its order.
-    Title,
-    Tilde,
-    Underline,
-    Key,
-    Separator,
-    Value,
-    /// The ascii art after a `{n}` token, which `--ascii-colors` colors.
-    /// `None` before the first token of a line. `None`, and an `n` past the
-    /// last color, take the terminal's default color.
-    AsciiArt(Option<usize>),
-    /// A language's chip in the languages field.
-    LanguageChip(LanguageEntry),
-    /// A language's part of the languages bar.
-    LanguageBar(LanguageEntry),
-    /// The bars of the activity field.
-    Sparkline,
-    /// One of the color blocks: the n-th of the 8 standard terminal colors.
-    Palette(usize),
-    Plain,
-}
-
-/// A language of the languages field, which its chip and its part of the bar
-/// are colored after.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct LanguageEntry {
-    /// `None` for "Other", the languages left out by `--number-of-languages`.
-    pub language: Option<Language>,
-    /// Its place in the languages field, from 0.
-    pub rank: usize,
-}
-
+/// A piece of text, with its color and whether it is bold.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Segment {
     pub text: String,
-    pub style: Style,
+    pub color: Option<DynColors>,
+    pub background: Option<DynColors>,
+    pub bold: bool,
+}
+
+pub fn text(text: impl Into<String>) -> Segment {
+    Segment {
+        text: text.into(),
+        color: None,
+        background: None,
+        bold: false,
+    }
 }
 
 impl Segment {
-    pub fn new(text: impl Into<String>, style: Style) -> Self {
-        Self {
-            text: text.into(),
-            style,
-        }
+    pub fn color(mut self, color: DynColors) -> Self {
+        self.color = Some(color);
+        self
     }
 
-    pub fn plain(text: impl Into<String>) -> Self {
-        Self::new(text, Style::Plain)
+    pub fn background(mut self, color: DynColors) -> Self {
+        self.background = Some(color);
+        self
     }
 
-    pub fn value(text: impl Into<String>) -> Self {
-        Self::new(text, Style::Value)
+    pub fn bold(mut self) -> Self {
+        self.bold = true;
+        self
     }
 }
 
@@ -82,13 +58,13 @@ impl From<Vec<Segment>> for Line {
 }
 
 impl From<String> for Line {
-    fn from(text: String) -> Self {
-        Self(vec![Segment::value(text)])
+    fn from(value: String) -> Self {
+        Self(vec![text(value)])
     }
 }
 
 impl From<&str> for Line {
-    fn from(text: &str) -> Self {
-        Self(vec![Segment::value(text)])
+    fn from(value: &str) -> Self {
+        Self(vec![text(value)])
     }
 }

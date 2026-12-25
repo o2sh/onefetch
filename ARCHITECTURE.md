@@ -79,10 +79,10 @@ the info lines on the right.
 
 `render/fields/` mirrors `data/fields/`: each field implements `FieldView`,
 which gives its key and its value lines. A line is made of text segments that
-each name a `Style` (key, value, title...). Only `colors.rs` turns a `Style`
-into a color, from the language and the color options, and only `printer.rs`
-writes the result to the terminal. It sanitizes everything it prints, since
-text from the repository can contain control characters.
+each have a color. `colors.rs` gives the colors that depend on the options or
+the language (key, value, title, ascii art...). Only `printer.rs` writes the
+result to the terminal. It sanitizes everything it prints, since text from the
+repository can contain control characters.
 
 ## Tests
 
