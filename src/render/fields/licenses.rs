@@ -1,7 +1,7 @@
 use super::FieldView;
 use crate::data::fields::licenses::Licenses;
 use crate::render::RenderOptions;
-use crate::render::style::Line;
+use crate::render::text::Line;
 
 impl FieldView for Licenses {
     fn value(&self, _options: &RenderOptions) -> Vec<Line> {

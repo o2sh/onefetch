@@ -2,16 +2,16 @@
 //! it. The only code that writes escape codes, apart from the image protocols.
 
 use super::ascii::AsciiArt;
-use super::colors::Colors;
+use super::colors::ascii_colors;
 use super::image::{self, ImageBackend};
 use super::info::info_lines;
-use super::style::{Line, Segment};
+use super::text::{Line, Segment, text};
 use super::{RenderOptions, SerializationFormat};
 use crate::data::Info;
 use crate::language::Language;
 use ::image::DynamicImage;
 use anyhow::{Context, Result};
-use owo_colors::OwoColorize;
+use owo_colors::{OwoColorize, Style};
 
 const CENTER_PAD_LENGTH: usize = 3;
 
@@ -19,7 +19,6 @@ pub struct Printer {
     info: Info,
     kind: PrinterKind,
     options: RenderOptions,
-    colors: Colors,
 }
 
 enum PrinterKind {
@@ -60,15 +59,12 @@ impl Printer {
             None
         };
 
-        let colors = Colors::new(options, info.main_language);
-
         let kind = PrinterKind::new(options, info.main_language, image, image_backend)?;
 
         Ok(Self {
             info,
             kind,
             options: options.clone(),
-            colors,
         })
     }
 
@@ -84,7 +80,7 @@ impl Printer {
             }
             PrinterKind::Plain => {
                 let info = info_lines(&self.info, &self.options);
-                write_unwrapped(writer, &paint(&info, &self.colors))
+                write_unwrapped(writer, &paint(&info, self.options.no_bold))
             }
             PrinterKind::Image {
                 image,
@@ -99,7 +95,7 @@ impl Printer {
                         Line::from(segments)
                     })
                     .collect();
-                let info = paint(&info, &self.colors)
+                let info = paint(&info, self.options.no_bold)
                     .lines()
                     .map(String::from)
                     .collect();
@@ -112,8 +108,9 @@ impl Printer {
             }
             PrinterKind::Ascii { art } => {
                 let info = info_lines(&self.info, &self.options);
-                let lines = ascii_beside_info(AsciiArt::new(art), info);
-                write_unwrapped(writer, &paint(&lines, &self.colors))
+                let colors = ascii_colors(&self.options, self.info.main_language);
+                let lines = ascii_beside_info(AsciiArt::new(art, &colors), info);
+                write_unwrapped(writer, &paint(&lines, self.options.no_bold))
             }
         }
     }
@@ -121,7 +118,7 @@ impl Printer {
 
 /// The space between the ascii art or image and the info.
 fn center_pad() -> Segment {
-    Segment::plain(" ".repeat(CENTER_PAD_LENGTH))
+    text(" ".repeat(CENTER_PAD_LENGTH))
 }
 
 /// Puts the ascii art on the left of the info lines.
@@ -139,7 +136,7 @@ fn ascii_beside_info(mut ascii: AsciiArt, info: Vec<Line>) -> Vec<Line> {
             }
             (Some(art), None) => art.0,
             (None, Some(info)) => {
-                let mut segments = vec![Segment::plain(" ".repeat(ascii.width())), center_pad()];
+                let mut segments = vec![text(" ".repeat(ascii.width())), center_pad()];
                 segments.extend(info.0);
                 segments
             }
@@ -152,11 +149,20 @@ fn ascii_beside_info(mut ascii: AsciiArt, info: Vec<Line>) -> Vec<Line> {
 }
 
 /// Writes the lines with the escape codes of their colors.
-fn paint(lines: &[Line], colors: &Colors) -> String {
+fn paint(lines: &[Line], no_bold: bool) -> String {
     let mut output = String::new();
     for line in lines {
         for segment in &line.0 {
-            let style = colors.style(segment.style);
+            let mut style = Style::new();
+            if let Some(color) = segment.color {
+                style = style.color(color);
+            }
+            if let Some(color) = segment.background {
+                style = style.on_color(color);
+            }
+            if segment.bold && !no_bold {
+                style = style.bold();
+            }
             output.push_str(&sanitize(&segment.text).style(style).to_string());
         }
         output.push('\n');
@@ -219,7 +225,7 @@ impl PrinterKind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::render::style::{LanguageEntry, Style};
+    use crate::render::colors::{DEFAULT, ansi_color};
 
     #[test]
     fn test_create_json_printer() {
@@ -320,16 +326,17 @@ mod tests {
 
     #[test]
     fn test_ascii_beside_info() {
-        let ascii = AsciiArt::new("{0}ab\n{0}cd\n{0}ef");
+        let colors = [ansi_color(1)];
+        let ascii = AsciiArt::new("{0}ab\n{0}cd\n{0}ef", &colors);
         let info = vec![Line::from("one"), Line::from("two")];
-        let art = |text| Segment::new(text, Style::AsciiArt(Some(0)));
-        let pad = || Segment::plain("   ");
+        let art = |art| text(art).color(ansi_color(1)).bold();
+        let pad = || text("   ");
 
         assert_eq!(
             ascii_beside_info(ascii, info),
             vec![
-                Line::from(vec![art("ab"), pad(), Segment::value("one")]),
-                Line::from(vec![art("cd"), pad(), Segment::value("two")]),
+                Line::from(vec![art("ab"), pad(), text("one")]),
+                Line::from(vec![art("cd"), pad(), text("two")]),
                 Line::from(vec![art("ef")]),
             ]
         );
@@ -337,7 +344,7 @@ mod tests {
 
     #[test]
     fn test_info_longer_than_ascii() {
-        let ascii = AsciiArt::new("{0}ab");
+        let ascii = AsciiArt::new("{0}ab", &[]);
         let info = vec![Line::from("one"), Line::from("two")];
 
         let lines = ascii_beside_info(ascii, info);
@@ -345,82 +352,45 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert_eq!(
             lines[1],
-            Line::from(vec![
-                Segment::plain("  "),
-                Segment::plain("   "),
-                Segment::value("two")
-            ])
+            Line::from(vec![text("  "), text("   "), text("two")])
         );
-    }
-
-    fn paint_with_white(lines: &[Line], no_bold: bool) -> String {
-        let options = RenderOptions {
-            no_bold,
-            ..Default::default()
-        };
-        // Without a language, the ascii art and the keys are white.
-        paint(lines, &Colors::new(&options, None))
     }
 
     #[test]
     fn test_paint() {
         let line = Line::from(vec![
-            Segment::new("title", Style::Key),
-            Segment::new(":", Style::Separator),
-            Segment::plain(" "),
-            Segment::value("test"),
+            text("title").color(ansi_color(7)).bold(),
+            text(":").color(DEFAULT).bold(),
+            text(" "),
+            text("test").color(DEFAULT),
         ]);
         assert_eq!(
-            paint_with_white(&[line], false),
+            paint(&[line], false),
             "\u{1b}[37;1mtitle\u{1b}[0m\u{1b}[39;1m:\u{1b}[0m \u{1b}[39mtest\u{1b}[0m\n"
         );
     }
 
     #[test]
     fn test_paint_no_bold() {
-        let line = Line::from(vec![Segment::new("title", Style::Key)]);
-        assert_eq!(
-            paint_with_white(&[line], true),
-            "\u{1b}[37mtitle\u{1b}[0m\n"
-        );
+        let line = Line::from(vec![text("title").color(ansi_color(7)).bold()]);
+        assert_eq!(paint(&[line], true), "\u{1b}[37mtitle\u{1b}[0m\n");
     }
 
     #[test]
-    fn test_paint_chips_and_palette() {
-        // Without true colors, the first chip is red, like palette color 1.
-        let go = LanguageEntry {
-            language: Some(Language::Go),
-            rank: 0,
-        };
-        let line = Line::from(vec![
-            Segment::new("  ", Style::LanguageBar(go)),
-            Segment::new("●", Style::LanguageChip(go)),
-            Segment::new("   ", Style::Palette(1)),
-        ]);
-        assert_eq!(
-            paint_with_white(&[line], false),
-            "\u{1b}[41m  \u{1b}[0m\u{1b}[31m●\u{1b}[0m\u{1b}[41m   \u{1b}[0m\n"
-        );
-    }
-
-    #[test]
-    fn test_paint_ascii() {
-        let line = Line::from(vec![Segment::new("██", Style::AsciiArt(Some(0)))]);
-        assert_eq!(
-            paint_with_white(&[line], false),
-            "\u{1b}[37;1m██\u{1b}[0m\n"
-        );
+    fn test_paint_background() {
+        let line = Line::from(vec![text("  ").background(ansi_color(1))]);
+        assert_eq!(paint(&[line], false), "\u{1b}[41m  \u{1b}[0m\n");
     }
 
     #[test]
     fn test_paint_empty_line() {
-        assert_eq!(paint_with_white(&[Line::default()], false), "\n");
+        assert_eq!(paint(&[Line::default()], false), "\n");
     }
 
     #[test]
     fn test_paint_sanitizes_text() {
         // OSC set-title sequence
-        let painted = paint_with_white(&[Line::from("1.0.0\u{1b}]0;PWNED\u{07}")], false);
+        let painted = paint(&[Line::from("1.0.0\u{1b}]0;PWNED\u{07}")], false);
         assert!(painted.contains("1.0.0\u{FFFD}]0;PWNED\u{FFFD}"));
         assert!(!painted.contains('\u{07}'));
     }
