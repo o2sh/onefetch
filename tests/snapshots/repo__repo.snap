@@ -32,9 +32,18 @@ expression: info
     },
     {
       "PendingInfo": {
-        "added": 2,
-        "deleted": 0,
-        "modified": 1
+        "staged": {
+          "modified": 0,
+          "added": 0,
+          "deleted": 0,
+          "renamed": 0
+        },
+        "unstaged": {
+          "modified": 1,
+          "added": 2,
+          "deleted": 0,
+          "renamed": 0
+        }
       }
     },
     {

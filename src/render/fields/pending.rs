@@ -1,24 +1,20 @@
 use super::FieldView;
-use crate::data::fields::pending::Pending;
+use crate::data::fields::pending::{FileChanges, Pending};
 use crate::render::RenderOptions;
-use crate::render::text::Line;
+use crate::render::colors::ansi_color;
+use crate::render::text::{Line, text};
+use owo_colors::DynColors;
 
 impl FieldView for Pending {
+    /// Same colors as `git status`: green for staged, red for unstaged.
     fn value(&self, options: &RenderOptions) -> Vec<Line> {
-        let mut pending = String::new();
-        if self.modified > 0 {
-            pending = format!("{}+-", options.number(&self.modified));
-        }
-
-        if self.added > 0 {
-            pending = format!("{pending} {}+", options.number(&self.added));
-        }
-
-        if self.deleted > 0 {
-            pending = format!("{pending} {}-", options.number(&self.deleted));
-        }
-
-        vec![Line::from(pending.trim())]
+        [
+            changes_line(&self.staged, "staged", ansi_color(2), options),
+            changes_line(&self.unstaged, "unstaged", ansi_color(1), options),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
 
     fn key(&self) -> String {
@@ -26,23 +22,96 @@ impl FieldView for Pending {
     }
 }
 
+/// The counts with the letters of `git status --short`, or `None` without changes.
+fn changes_line(
+    changes: &FileChanges,
+    label: &str,
+    color: DynColors,
+    options: &RenderOptions,
+) -> Option<Line> {
+    let counts: Vec<String> = [
+        (changes.modified, 'M'),
+        (changes.added, 'A'),
+        (changes.deleted, 'D'),
+        (changes.renamed, 'R'),
+    ]
+    .iter()
+    .filter(|(count, _)| *count > 0)
+    .map(|(count, letter)| format!("{}{letter}", options.number(count)))
+    .collect();
+
+    (!counts.is_empty()).then(|| {
+        Line::from(vec![
+            text(counts.join(" ")).color(color),
+            text(format!(" ({label})")),
+        ])
+    })
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
     use crate::render::format::NumberSeparator;
 
+    fn staged_line(counts: &str) -> Line {
+        Line::from(vec![text(counts).color(ansi_color(2)), text(" (staged)")])
+    }
+
+    fn unstaged_line(counts: &str) -> Line {
+        Line::from(vec![text(counts).color(ansi_color(1)), text(" (unstaged)")])
+    }
+
     #[test]
-    fn test_display_pending() {
+    fn test_display_staged_and_unstaged() {
         let pending = Pending {
-            added: 0,
-            deleted: 0,
-            modified: 4,
+            staged: FileChanges {
+                modified: 2,
+                added: 2,
+                deleted: 1,
+                renamed: 1,
+            },
+            unstaged: FileChanges {
+                modified: 3,
+                added: 1,
+                deleted: 1,
+                renamed: 0,
+            },
         };
 
         assert_eq!(
             pending.value(&RenderOptions::default()),
-            vec![Line::from("4+-")]
+            vec![staged_line("2M 2A 1D 1R"), unstaged_line("3M 1A 1D")]
         );
+    }
+
+    #[test]
+    fn test_display_only_one_side() {
+        let changes = || FileChanges {
+            modified: 4,
+            ..Default::default()
+        };
+        let staged = Pending {
+            staged: changes(),
+            unstaged: FileChanges::default(),
+        };
+        let unstaged = Pending {
+            staged: FileChanges::default(),
+            unstaged: changes(),
+        };
+
+        let options = RenderOptions::default();
+        assert_eq!(staged.value(&options), vec![staged_line("4M")]);
+        assert_eq!(unstaged.value(&options), vec![unstaged_line("4M")]);
+    }
+
+    #[test]
+    fn test_display_nothing_without_changes() {
+        let pending = Pending {
+            staged: FileChanges::default(),
+            unstaged: FileChanges::default(),
+        };
+
+        assert!(pending.value(&RenderOptions::default()).is_empty());
     }
 
     #[test]
@@ -52,14 +121,18 @@ mod test {
             ..RenderOptions::default()
         };
         let pending = Pending {
-            added: 5678,
-            deleted: 9012,
-            modified: 1234,
+            staged: FileChanges::default(),
+            unstaged: FileChanges {
+                modified: 1234,
+                added: 5678,
+                deleted: 9012,
+                renamed: 0,
+            },
         };
 
         assert_eq!(
             pending.value(&options),
-            vec![Line::from("1,234+- 5,678+ 9,012-")]
+            vec![unstaged_line("1,234M 5,678A 9,012D")]
         );
     }
 }
