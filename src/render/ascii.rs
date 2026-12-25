@@ -1,11 +1,11 @@
 //! The ascii art.
 //!
-//! Turns an ascii template into lines: the text after a `{n}` token is styled
-//! `Style::AsciiArt(Some(n))`, which `--ascii-colors` colors.
+//! Turns an ascii template into lines: the text after a `{n}` token takes the
+//! n-th color.
 //!
 //! ```rust,no_run
 //! use onefetch::render::ascii::AsciiArt;
-//! use onefetch::render::style::Line;
+//! use onefetch::render::text::Line;
 //!
 //! const ASCII: &str = r#"
 //! {2}            .:--::////::--.`
@@ -30,20 +30,23 @@
 //! {0}            ``.---::::---..`
 //! "#;
 //!
-//! let lines: Vec<Line> = AsciiArt::new(ASCII).collect();
+//! let lines: Vec<Line> = AsciiArt::new(ASCII, &[]).collect();
 //! ```
 //!
 
-use super::style::{Line, Segment, Style};
+use super::colors::DEFAULT;
+use super::text::{Line, text};
+use owo_colors::DynColors;
 
 /// The lines of an ascii template, truncated to the correct width.
 pub struct AsciiArt<'a> {
     content: Box<dyn 'a + Iterator<Item = &'a str>>,
     start: usize,
     end: usize,
+    colors: &'a [DynColors],
 }
 impl<'a> AsciiArt<'a> {
-    pub fn new(input: &'a str) -> AsciiArt<'a> {
+    pub fn new(input: &'a str, colors: &'a [DynColors]) -> AsciiArt<'a> {
         let mut lines: Vec<_> = input
             .lines()
             .skip_while(|line| Tokens(line).is_empty())
@@ -62,6 +65,7 @@ impl<'a> AsciiArt<'a> {
             content: Box::new(lines.into_iter()),
             start,
             end,
+            colors,
         }
     }
 
@@ -94,7 +98,7 @@ impl Iterator for AsciiArt<'_> {
     fn next(&mut self) -> Option<Line> {
         self.content
             .next()
-            .map(|line| Tokens(line).render(self.start, self.end))
+            .map(|line| Tokens(line).render(self.start, self.end, self.colors))
     }
 }
 
@@ -189,17 +193,18 @@ impl<'a> Tokens<'a> {
             true
         })
     }
-    /// render a truncated line of tokens.
-    fn render(self, start: usize, end: usize) -> Line {
+    /// render a truncated line of tokens. The text before the first color token,
+    /// or after one past the last color, takes the terminal's default color.
+    fn render(self, start: usize, end: usize, colors: &[DynColors]) -> Line {
         assert!(start <= end);
         let mut width = end - start;
-        let mut text = String::new();
+        let mut chars = String::new();
         let mut segments = Vec::new();
-        let mut color = None;
+        let mut color = DEFAULT;
 
-        let mut push_segment = |text: &mut String, color| {
-            if !text.is_empty() {
-                segments.push(Segment::new(std::mem::take(text), Style::AsciiArt(color)));
+        let mut push_segment = |chars: &mut String, color| {
+            if !chars.is_empty() {
+                segments.push(text(std::mem::take(chars)).color(color).bold());
             }
         };
 
@@ -207,22 +212,22 @@ impl<'a> Tokens<'a> {
             match token {
                 Token::Char(chr) => {
                     width = width.saturating_sub(1);
-                    text.push(chr);
+                    chars.push(chr);
                 }
                 Token::Color(col) => {
-                    push_segment(&mut text, color);
-                    color = Some(col as usize);
+                    push_segment(&mut chars, color);
+                    color = colors.get(col as usize).copied().unwrap_or(DEFAULT);
                 }
                 Token::Space => {
                     width = width.saturating_sub(1);
-                    text.push(' ');
+                    chars.push(' ');
                 }
             }
         }
 
-        push_segment(&mut text, color);
+        push_segment(&mut chars, color);
         if width > 0 {
-            segments.push(Segment::plain(" ".repeat(width)));
+            segments.push(text(" ".repeat(width)));
         }
         Line::from(segments)
     }
@@ -270,6 +275,8 @@ fn char_token<'a>(s: &'a str) -> ParseResult<'a, Token> {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::render::colors::ansi_color;
+    use crate::render::text::Segment;
 
     #[test]
     fn test_get_min_start_max_end() {
@@ -287,7 +294,7 @@ mod test {
     #[test]
     fn blank_art_has_no_lines_and_zero_width() {
         for input in ["", "   ", "{0}", "\n\n", "  \n{1}  \n"] {
-            let mut art = AsciiArt::new(input);
+            let mut art = AsciiArt::new(input, &[]);
             assert_eq!(art.width(), 0, "input: {input:?}");
             assert!(art.next().is_none(), "input: {input:?}");
         }
@@ -312,7 +319,7 @@ mod test {
         assert_eq!(color_token("{10} "), Some((" ", Token::Color(10))));
         assert_eq!(color_token("{15}rest"), Some(("rest", Token::Color(15))));
         assert_eq!(
-            Tokens("{10}ab").render(0, 2),
+            Tokens("{10}ab").render(0, 2, &colors()),
             Line::from(vec![ascii("ab", Some(10))])
         );
     }
@@ -332,55 +339,64 @@ mod test {
         assert_eq!(Tokens("  {1} {5}  {9} a").leading_spaces(), 6);
     }
 
-    fn ascii(text: &str, color: Option<usize>) -> Segment {
-        Segment::new(text, Style::AsciiArt(color))
+    /// The 16 terminal colors, so that `{n}` is terminal color n.
+    fn colors() -> Vec<DynColors> {
+        (0..16).map(ansi_color).collect()
+    }
+
+    fn ascii(art: &str, color: Option<u8>) -> Segment {
+        text(art).color(color.map_or(DEFAULT, ansi_color)).bold()
+    }
+
+    #[test]
+    fn color_past_the_last_one_is_the_default() {
+        assert_eq!(
+            Tokens("{1}ab").render(0, 2, &[ansi_color(3)]),
+            Line::from(vec![ascii("ab", None)])
+        );
     }
 
     #[test]
     fn render() {
-        assert_eq!(Tokens("").render(0, 0), Line::default());
-        assert_eq!(Tokens("     ").render(0, 0), Line::default());
+        assert_eq!(Tokens("").render(0, 0, &colors()), Line::default());
+        assert_eq!(Tokens("     ").render(0, 0, &colors()), Line::default());
         assert_eq!(
-            Tokens("     ").render(0, 5),
+            Tokens("     ").render(0, 5, &colors()),
             Line::from(vec![ascii("     ", None)])
         );
         assert_eq!(
-            Tokens("     ").render(1, 5),
+            Tokens("     ").render(1, 5, &colors()),
             Line::from(vec![ascii("    ", None)])
         );
         assert_eq!(
-            Tokens("     ").render(3, 5),
+            Tokens("     ").render(3, 5, &colors()),
             Line::from(vec![ascii("  ", None)])
         );
         assert_eq!(
-            Tokens("     ").render(0, 4),
+            Tokens("     ").render(0, 4, &colors()),
             Line::from(vec![ascii("    ", None)])
         );
         assert_eq!(
-            Tokens("     ").render(0, 3),
+            Tokens("     ").render(0, 3, &colors()),
             Line::from(vec![ascii("   ", None)])
         );
 
         // https://github.com/o2sh/onefetch/issues/935
         assert_eq!(
-            Tokens("███").render(0, 3),
+            Tokens("███").render(0, 3, &colors()),
             Line::from(vec![ascii("███", None)])
         );
 
         assert_eq!(
-            Tokens("  {1} {5}  {9} a").render(4, 10),
-            Line::from(vec![
-                ascii(" ", Some(5)),
-                ascii(" a", Some(9)),
-                Segment::plain("   "),
-            ])
+            Tokens("  {1} {5}  {9} a").render(4, 10, &colors()),
+            Line::from(vec![ascii(" ", Some(5)), ascii(" a", Some(9)), text("   ")])
         );
     }
 
     #[test]
     fn render_colors() {
         assert_eq!(
-            Tokens("{0}ab{1}cd").render(0, 4),
+            Tokens("{0}ab{1}cd").render(0, 4, &colors()),
             Line::from(vec![ascii("ab", Some(0)), ascii("cd", Some(1))])
         );
     }
@@ -427,8 +443,8 @@ mod test {
 
     #[test]
     fn leading_blank_rows_are_trimmed_like_trailing_ones() {
-        let with_leading: Vec<Line> = AsciiArt::new("  \n{0}ab").collect();
-        let without: Vec<Line> = AsciiArt::new("{0}ab").collect();
+        let with_leading: Vec<Line> = AsciiArt::new("  \n{0}ab", &[]).collect();
+        let without: Vec<Line> = AsciiArt::new("{0}ab", &[]).collect();
         assert_eq!(with_leading.len(), 1);
         assert_eq!(with_leading, without);
     }
