@@ -65,17 +65,56 @@ struct PackageJson {
     name: Option<String>,
     description: Option<String>,
     version: Option<String>,
-    license: Option<String>,
-    #[serde(default)]
+    license: Option<NpmLicense>,
+    #[serde(default, deserialize_with = "deserialize_null_as_default")]
     dependencies: HashMap<String, serde_json::Value>,
+}
+
+/// npm accepts `dependencies` values other than objects in practice (for example
+/// `"dependencies": null`), and only `npm ls` cares about the exact shape. Treat `null`
+/// as "no dependencies" instead of failing the whole manifest over a field that is
+/// otherwise unused here.
+fn deserialize_null_as_default<'de, D>(
+    deserializer: D,
+) -> Result<HashMap<String, serde_json::Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value: Option<HashMap<String, serde_json::Value>> =
+        serde::Deserialize::deserialize(deserializer)?;
+    Ok(value.unwrap_or_default())
+}
+
+/// npm historically allowed `license` to be an object such as
+/// `{ "type": "MIT", "url": "..." }` (deprecated, but still common in the wild), while
+/// current practice is an SPDX expression string. Accept both, mirroring the PEP 621
+/// license handling in [`parse_pyproject_manifest`].
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum NpmLicense {
+    Spdx(String),
+    Legacy { r#type: Option<String> },
+}
+
+impl NpmLicense {
+    fn map_to_string(self) -> Option<String> {
+        match self {
+            Self::Spdx(spdx) => Some(spdx),
+            Self::Legacy { r#type } => r#type,
+        }
+    }
 }
 
 fn parse_npm_manifest(path: &Path) -> Result<Manifest> {
     let content = fs::read_to_string(path)
         .with_context(|| format!("Failed to read package.json at '{}'", path.display()))?;
 
-    let pkg: PackageJson = serde_json::from_str(&content)
-        .with_context(|| format!("Failed to parse package.json at '{}'", path.display()))?;
+    parse_npm_manifest_content(&content)
+        .with_context(|| format!("Failed to parse package.json at '{}'", path.display()))
+}
+
+fn parse_npm_manifest_content(content: &str) -> Result<Manifest> {
+    let pkg: PackageJson = serde_json::from_str(content)?;
 
     Ok(Manifest {
         manifest_type: ManifestType::Npm,
@@ -83,7 +122,7 @@ fn parse_npm_manifest(path: &Path) -> Result<Manifest> {
         name: pkg.name,
         description: pkg.description,
         version: pkg.version,
-        license: pkg.license,
+        license: pkg.license.and_then(NpmLicense::map_to_string),
     })
 }
 
@@ -178,5 +217,41 @@ mod tests {
         let table: PyProjectTable = toml::from_str(source).unwrap();
         let license = table.license.and_then(PyProjectLicense::map_to_string);
         assert_eq!(license.as_deref(), expected);
+    }
+
+    #[rstest]
+    #[case::spdx(r#""license": "MIT""#, Some("MIT"))]
+    #[case::legacy_object(
+        r#""license": { "type": "MIT", "url": "https://opensource.org/licenses/MIT" }"#,
+        Some("MIT")
+    )]
+    #[case::legacy_object_no_type(r#""license": { "url": "https://example.com" }"#, None)]
+    fn parses_npm_license_forms(#[case] license_field: &str, #[case] expected: Option<&str>) {
+        let source = format!(r#"{{ "name": "pkg", "version": "1.0.0", {license_field} }}"#);
+        let manifest = parse_npm_manifest_content(&source).unwrap();
+        assert_eq!(manifest.license.as_deref(), expected);
+    }
+
+    #[test]
+    fn parses_npm_manifest_with_null_dependencies() {
+        let source = r#"{
+            "name": "pkg",
+            "version": "1.2.3",
+            "description": "a package",
+            "license": "MIT",
+            "dependencies": null
+        }"#;
+        let manifest = parse_npm_manifest_content(source).unwrap();
+        assert_eq!(manifest.number_of_dependencies, 0);
+        assert_eq!(manifest.name.as_deref(), Some("pkg"));
+        assert_eq!(manifest.version.as_deref(), Some("1.2.3"));
+        assert_eq!(manifest.description.as_deref(), Some("a package"));
+        assert_eq!(manifest.license.as_deref(), Some("MIT"));
+    }
+
+    #[test]
+    fn npm_parse_still_fails_on_invalid_json() {
+        let error = parse_npm_manifest_content("{ not json").unwrap_err();
+        assert!(!error.to_string().is_empty());
     }
 }
