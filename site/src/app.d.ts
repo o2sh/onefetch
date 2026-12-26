@@ -5,14 +5,13 @@ declare module '*/languages.yaml' {
     chip: string;
   }
 
-  export interface Language {
-    name: string;
+  export interface LanguageEntry {
     type: string;
     ascii: string;
     colors: LanguageColors;
-    icon: string;
+    icon?: string;
   }
 
-  export type Languages = Record<string, Language>;
-  export type Language = Language;
+  const languages: Record<string, LanguageEntry>;
+  export default languages;
 }

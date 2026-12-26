@@ -1,3 +1,2 @@
 # See also https://rust-lang.github.io/rustfmt for more settings.
-edition = "2024"
 newline_style = "Unix"

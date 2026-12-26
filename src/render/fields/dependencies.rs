@@ -1,16 +1,14 @@
 use super::FieldView;
 use crate::data::fields::dependencies::Dependencies;
 use crate::render::RenderOptions;
-use crate::render::style::Line;
+use crate::render::text::Line;
 
 impl FieldView for Dependencies {
     fn value(&self, options: &RenderOptions) -> Vec<Line> {
-        match &self.manifest_type {
-            Some(manifest_type) if self.number_of_dependencies > 0 => {
-                let dependencies = options.number(&self.number_of_dependencies);
-                vec![Line::from(format!("{dependencies} ({manifest_type})"))]
-            }
-            _ => Vec::new(),
+        if self.number_of_dependencies > 0 {
+            vec![Line::from(options.number(&self.number_of_dependencies))]
+        } else {
+            Vec::new()
         }
     }
 
@@ -37,7 +35,7 @@ mod test {
 
         assert_eq!(
             dependencies.value(&RenderOptions::default()),
-            vec![Line::from("21 (Cargo)")]
+            vec![Line::from("21")]
         );
     }
 }
