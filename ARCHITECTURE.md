@@ -3,96 +3,80 @@
 Onefetch reads a Git repository, collects information about it, and prints that
 information next to the logo of the repository's main language (or as JSON/YAML).
 
-At build time, `build.rs` generates the `Language` enum:
+The boxes are the layers, and the arrows are what goes in and out of them:
 
 ```
-languages.yaml ──────────────┐
-                             ├──► build.rs ──► $OUT_DIR/language.rs ──► language::Language
-src/language/language.tera ──┘    (tera)
+command line
+config file                     repository                     ascii art
+     │                              │                              │
+     ▼                              ▼                              ▼
+┌─────────┐   what to collect   ┌────────┐       fields        ┌────────┐
+│ options │ ──────────────────► │  data  │ ──────────────────► │ render │ ──► stdout
+└─────────┘                     └────────┘                     └────────┘
+     │                                                             ▲
+     └───────────────────── how to display it ─────────────────────┘
 ```
 
-At run time:
+- `options` : Merges the command line and the config file into `InfoOptions` and `RenderOptions`.
+- `data` : Collects the information about the repository into an `Info`.
+- `render` : Prints an `Info`: beside the ascii art or an image, or as JSON/YAML.
+
+`language` holds the supported languages and their ascii art. It is shared by `data`
+and `render`.
+
+`data` is the backend: it reads the repository and turns what it finds into an
+`Info`. `render` is the frontend: its only job is to display that `Info`.
+
+## Fields
+
+What `data` hands to `render` is an `Info`: a title, a list of fields and the main
+language. The boxes are what a field becomes on its way to the output:
 
 ```
-command line ──► cli ─────┐
-                          ├──► options ──┬── InfoOptions ───► data ──► Info ──┐
-config file ──► config ───┘              │                                    ▼
-                                         └── RenderOptions ───────────────► render ──► stdout
+               ┌───────┐     ┌──────────────────┐     ┌──────────────┐     ┌────────────┐
+repository ──► │ Field │ ──► │    FieldView     │ ──► │     Line     │ ──► │  Segment   │ ──► stdout
+               └───────┘     ├──────────────────┤     ├──────────────┤     ├────────────┤
+                             │ key: String      │     │ Vec<Segment> │     │ text       │
+                             │ value: Vec<Line> │     └──────────────┘     │ color      │
+                             └──────────────────┘                          │ background │
+                                                                           │ bold       │
+                                                                           └────────────┘
 ```
 
-## Domains
-
-| Domain     | Role                                                                                |
-| ---------- | ----------------------------------------------------------------------------------- |
-| `options`  | Merges the command line and the config file into `InfoOptions` and `RenderOptions`. |
-| `data`     | Collects the information about the repository into an `Info`.                       |
-| `render`   | Prints an `Info`: beside the ascii art or an image, or as JSON/YAML.                |
-| `language` | The supported languages, shared by `data` and `render`.                             |
-
-`data` and `render` are a backend and a frontend. `data` fetches the
-information from the repository and normalizes it into an `Info`, which is its
-API. `render` only displays that `Info` to the user, in a pleasing way.
-
-## Dependencies
-
-- Dependencies follow the diagram, left to right: a domain never uses one that
-  comes after it. In particular, `data` must not depend on `render`.
-- `data` and `render` only meet through `Info`: `data` never formats or colors
-  anything, and `render` never reads the repository.
-- `data` and `render` never see the command line or the config file, only
-  their own options struct.
-
-Everything is one crate, so the compiler doesn't enforce these rules; check
-them when reviewing imports.
+- `Field` : One piece of information about the repository. It is plain data: no
+  formatting and no colors. It is all that `render` gets from `data` for a field.
+- `FieldView` : The same field, seen as something to display: a key, and a value
+  as lines.
+- `Line` : One line of output, made of `Segment`s.
+- `Segment` : A piece of text with its own style. The text is sanitized when it is
+  printed, since text from the repository can contain control characters.
 
 ## Options
 
-`options` merges the command line and the config file (the argument, else the
-config, else a default) and splits the result in two:
+The boxes are what each layer gets from the command line and the config file:
+
+```
+                                  ┌───────────────┐
+command line ──┐              ┌─► │  InfoOptions  │ ──► data
+               │              │   └───────────────┘
+               ├──► options ──┤
+               │              │   ┌───────────────┐
+config file ───┘              └─► │ RenderOptions │ ──► render
+                                  └───────────────┘
+```
 
 - `InfoOptions`, read by `data`: what to collect, such as which fields, how
-  many entries to keep and what to leave out. A flag that changes the JSON/YAML
-  output belongs here.
+  many entries to keep and what to leave out. A flag that changes the content of
+  the JSON/YAML output belongs here.
 - `RenderOptions`, read by `render`: how to print it, such as the output
   format, the ascii art or image, the colors and how values are formatted.
 
-## Collecting data (`data`)
+## Languages
 
-`build_info` returns an `Info`: a title and a list of fields, one plain data
-struct per field in `data/fields/`.
+At build time, `build.rs` generates the `Language` enum:
 
-It works in two steps:
-
-1. `build_info` computes the expensive inputs once, shared by all fields: the
-   commit history (a single traversal, in `data/git/`), the lines of code per
-   language (in parallel), the package manifest and the latest tag.
-2. `InfoBuilder` (`data/builder.rs`) builds each enabled field from those
-   inputs, in the order `build_info` calls it.
-
-A field is plain data: no formatting and no colors. It is serialized as is for
-`-o`, so its JSON/YAML shape is a public format.
-
-## Displaying data (`render`)
-
-`render::Printer` prints an `Info`: the ascii art (or an image) on the left,
-the info lines on the right.
-
-`render/fields/` mirrors `data/fields/`: each field implements `FieldView`,
-which gives its key and its value lines. A line is made of text segments that
-each have a color. `colors.rs` gives the colors that depend on the options or
-the language (key, value, title, ascii art...). Only `printer.rs` writes the
-result to the terminal. It sanitizes everything it prints, since text from the
-repository can contain control characters.
-
-## Tests
-
-- **Unit tests** sit next to the code, in a `#[cfg(test)] mod tests` at the
-  bottom of each module.
-- **Integration tests** in `tests/` run `build_info` on real repositories,
-  built by the shell scripts in `tests/fixtures/`, and compare the output with
-  `insta` snapshots. After an intended change to the output, accept the new
-  snapshots with `cargo insta review`.
-- **Benchmarks** in `benches/` time `build_info` (criterion, `cargo bench`).
-
-`lib.rs` exists only so that `tests/` and `benches/` can reach the modules; it
-is not a stable API.
+```
+languages.yaml ──┐
+                 ├──► build.rs ──► Language
+language.tera ───┘
+```
