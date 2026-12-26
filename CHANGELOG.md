@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.6.0 (2026-12-26)
+
+### Breaking Changes
+
+- Pending now shows staged and unstaged changes separately, with Git's letters: `M` modified, `A` added, `D` deleted, `R` renamed (e.g. `2M 1A (staged)`). In JSON/YAML output, read the counts from `staged` and `unstaged` inside `PendingInfo` by @karthikodes and @o2sh in https://github.com/o2sh/onefetch/pull/1995
+
+### Bug Fixes
+
+- Show the upstream branch in HEAD instead of the push target by @karthikodes in https://github.com/o2sh/onefetch/pull/1997
+- A `package.json` with the old license format (`"license": {"type": "MIT"}`) is no longer ignored by @passionworkeer in https://github.com/o2sh/onefetch/pull/1974
+- Restore the gix object cache to improve performance on large repositories by @o2sh in https://github.com/o2sh/onefetch/pull/1993
+
 ## 3.5.0 (2026-12-20)
 
 ### Breaking Changes

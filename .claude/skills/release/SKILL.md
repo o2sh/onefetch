@@ -40,7 +40,12 @@ cargo test --locked
   ```
 
   Use today's date. Reuse the section headings already used in the file (`Breaking Changes`, `New Features`, `Bug Fixes`, `CI/CD`, `Chores`, …), include only those that have entries, and rewrite PR titles into readable sentences like past entries.
-- Write for the people who use onefetch: one short line per change, saying what changed for them in plain words. For a breaking change, say what to use instead. Leave out changes users never see (CI, docs, refactors, repo tooling).
+
+- Write for the people who use onefetch: one short line per change, saying what changed for them in plain words.
+  - State the change, don't sell it: no hype or benchmark numbers ("twice as fast"). For a performance change, say plainly what it improves.
+  - One point per entry: no background, edge cases or history. Those are in the linked PR.
+  - Say only what the PR did. If its title is already clear and accurate, keep it, minus the `fix(...)` prefix.
+- Leave out changes users never see (CI, docs, refactors, repo tooling).
 - Leave out dependency-bot updates (renovate/dependabot `chore(deps)` PRs) unless they're user-facing (e.g. an MSRV bump), and commits that change nothing meaningful (e.g. a comment-only `fix`).
 
 ## 3. Bump version
