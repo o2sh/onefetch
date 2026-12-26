@@ -41,7 +41,7 @@ fn get_head_refs(repo: &Repository) -> Result<HeadRefs> {
         ref_names.push(head_ref_name);
 
         if let Some(Ok(remote_tracking_ref)) =
-            repo.branch_remote_tracking_ref_name(head_ref.name(), gix::remote::Direction::Push)
+            repo.branch_remote_tracking_ref_name(head_ref.name(), gix::remote::Direction::Fetch)
         {
             let remote_tracking_ref_name = remote_tracking_ref.shorten().to_string();
             ref_names.push(remote_tracking_ref_name);

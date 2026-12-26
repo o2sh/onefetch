@@ -116,6 +116,28 @@ fn test_repo_with_non_origin_remote() -> Result<()> {
     Ok(())
 }
 
+#[rstest]
+#[case::upstream_with_another_name("upstream_with_another_name", &["topic", "origin/main"])]
+#[case::no_upstream("no_upstream", &["topic"])]
+fn test_head_shows_the_upstream_branch(
+    #[case] name: &str,
+    #[case] expected: &[&str],
+) -> Result<()> {
+    let repo = named_repo("make_repos_with_upstreams.sh", name)?;
+    let cli = Cli {
+        input: repo.path().to_path_buf(),
+        ..Default::default()
+    };
+    let (info_options, _) = options::new(cli, Config::default())?;
+    let info = serde_json::to_value(build_info(&info_options)?)?;
+    let refs = info["infoFields"]
+        .as_array()
+        .and_then(|fields| fields.iter().find_map(|field| field.get("HeadInfo")))
+        .map(|head| &head["headRefs"]["refs"]);
+    assert_eq!(refs, Some(&serde_json::json!(expected)));
+    Ok(())
+}
+
 #[test]
 fn test_partial_repo() -> Result<()> {
     let repo = named_repo("make_partial_repo.sh", "partial_repo/partial")?;
