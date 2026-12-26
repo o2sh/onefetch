@@ -3,7 +3,7 @@ use crate::data::fields::languages::{LanguageWithPercentage, Languages};
 use crate::language::{DEFAULT_CHIP_ICON, Language};
 use crate::render::RenderOptions;
 use crate::render::colors::ansi_color;
-use crate::render::text::{Line, text};
+use crate::render::text::{Line, Segment};
 use owo_colors::DynColors;
 
 const LANGUAGES_BAR_LENGTH: usize = 26;
@@ -81,7 +81,7 @@ fn build_language_bar(languages: &[LanguageDisplayData]) -> Line {
         .iter()
         .map(|language| {
             let width = (language.percentage / 100. * LANGUAGES_BAR_LENGTH as f64).round() as usize;
-            text(" ".repeat(width.max(1))).background(language.color)
+            Segment::new(" ".repeat(width.max(1))).background(language.color)
         })
         .collect::<Vec<_>>()
         .into()
@@ -91,11 +91,11 @@ fn build_legend_line(languages: &[LanguageDisplayData]) -> Line {
     let mut segments = Vec::new();
     for language in languages {
         if !segments.is_empty() {
-            segments.push(text(" "));
+            segments.push(Segment::new(" "));
         }
-        segments.push(text(language.chip_icon).color(language.color));
-        segments.push(text(" "));
-        segments.push(text(language.label()));
+        segments.push(Segment::new(language.chip_icon).color(language.color));
+        segments.push(Segment::new(" "));
+        segments.push(Segment::new(language.label()));
     }
     segments.into()
 }
@@ -142,11 +142,13 @@ mod test {
         assert_eq!(
             languages.value(&RenderOptions::default()),
             vec![
-                Line::from(vec![text(" ".repeat(LANGUAGES_BAR_LENGTH)).background(red)]),
                 Line::from(vec![
-                    text(DEFAULT_CHIP_ICON).color(red),
-                    text(" "),
-                    text("Go (100.0 %)"),
+                    Segment::new(" ".repeat(LANGUAGES_BAR_LENGTH)).background(red)
+                ]),
+                Line::from(vec![
+                    Segment::new(DEFAULT_CHIP_ICON).color(red),
+                    Segment::new(" "),
+                    Segment::new("Go (100.0 %)"),
                 ]),
             ]
         );
@@ -176,8 +178,8 @@ mod test {
         let python_bar_width = (0.4 * LANGUAGES_BAR_LENGTH as f64).round() as usize;
 
         let expected_result = Line::from(vec![
-            text(" ".repeat(rust_bar_width)).background(rust),
-            text(" ".repeat(python_bar_width)).background(python),
+            Segment::new(" ".repeat(rust_bar_width)).background(rust),
+            Segment::new(" ".repeat(python_bar_width)).background(python),
         ]);
 
         assert_eq!(result, expected_result);

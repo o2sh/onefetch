@@ -5,7 +5,7 @@ use super::ascii::AsciiArt;
 use super::colors::ascii_colors;
 use super::image::{self, ImageBackend};
 use super::info::info_lines;
-use super::text::{Line, Segment, text};
+use super::text::{Line, Segment};
 use super::{RenderOptions, SerializationFormat};
 use crate::data::Info;
 use crate::language::Language;
@@ -118,7 +118,7 @@ impl Printer {
 
 /// The space between the ascii art or image and the info.
 fn center_pad() -> Segment {
-    text(" ".repeat(CENTER_PAD_LENGTH))
+    Segment::new(" ".repeat(CENTER_PAD_LENGTH))
 }
 
 /// Puts the ascii art on the left of the info lines.
@@ -136,7 +136,7 @@ fn ascii_beside_info(mut ascii: AsciiArt, info: Vec<Line>) -> Vec<Line> {
             }
             (Some(art), None) => art.0,
             (None, Some(info)) => {
-                let mut segments = vec![text(" ".repeat(ascii.width())), center_pad()];
+                let mut segments = vec![Segment::new(" ".repeat(ascii.width())), center_pad()];
                 segments.extend(info.0);
                 segments
             }
@@ -329,14 +329,14 @@ mod tests {
         let colors = [ansi_color(1)];
         let ascii = AsciiArt::new("{0}ab\n{0}cd\n{0}ef", &colors);
         let info = vec![Line::from("one"), Line::from("two")];
-        let art = |art| text(art).color(ansi_color(1)).bold();
-        let pad = || text("   ");
+        let art = |art| Segment::new(art).color(ansi_color(1)).bold();
+        let pad = || Segment::new("   ");
 
         assert_eq!(
             ascii_beside_info(ascii, info),
             vec![
-                Line::from(vec![art("ab"), pad(), text("one")]),
-                Line::from(vec![art("cd"), pad(), text("two")]),
+                Line::from(vec![art("ab"), pad(), Segment::new("one")]),
+                Line::from(vec![art("cd"), pad(), Segment::new("two")]),
                 Line::from(vec![art("ef")]),
             ]
         );
@@ -352,17 +352,21 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert_eq!(
             lines[1],
-            Line::from(vec![text("  "), text("   "), text("two")])
+            Line::from(vec![
+                Segment::new("  "),
+                Segment::new("   "),
+                Segment::new("two")
+            ])
         );
     }
 
     #[test]
     fn test_paint() {
         let line = Line::from(vec![
-            text("title").color(ansi_color(7)).bold(),
-            text(":").color(DEFAULT).bold(),
-            text(" "),
-            text("test").color(DEFAULT),
+            Segment::new("title").color(ansi_color(7)).bold(),
+            Segment::new(":").color(DEFAULT).bold(),
+            Segment::new(" "),
+            Segment::new("test").color(DEFAULT),
         ]);
         assert_eq!(
             paint(&[line], false),
@@ -372,13 +376,13 @@ mod tests {
 
     #[test]
     fn test_paint_no_bold() {
-        let line = Line::from(vec![text("title").color(ansi_color(7)).bold()]);
+        let line = Line::from(vec![Segment::new("title").color(ansi_color(7)).bold()]);
         assert_eq!(paint(&[line], true), "\u{1b}[37mtitle\u{1b}[0m\n");
     }
 
     #[test]
     fn test_paint_background() {
-        let line = Line::from(vec![text("  ").background(ansi_color(1))]);
+        let line = Line::from(vec![Segment::new("  ").background(ansi_color(1))]);
         assert_eq!(paint(&[line], false), "\u{1b}[41m  \u{1b}[0m\n");
     }
 

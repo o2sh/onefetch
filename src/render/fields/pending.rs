@@ -2,7 +2,7 @@ use super::FieldView;
 use crate::data::fields::pending::{FileChanges, Pending};
 use crate::render::RenderOptions;
 use crate::render::colors::ansi_color;
-use crate::render::text::{Line, text};
+use crate::render::text::{Line, Segment};
 use owo_colors::DynColors;
 
 impl FieldView for Pending {
@@ -42,8 +42,8 @@ fn changes_line(
 
     (!counts.is_empty()).then(|| {
         Line::from(vec![
-            text(counts.join(" ")).color(color),
-            text(format!(" ({label})")),
+            Segment::new(counts.join(" ")).color(color),
+            Segment::new(format!(" ({label})")),
         ])
     })
 }
@@ -54,11 +54,17 @@ mod test {
     use crate::render::format::NumberSeparator;
 
     fn staged_line(counts: &str) -> Line {
-        Line::from(vec![text(counts).color(ansi_color(2)), text(" (staged)")])
+        Line::from(vec![
+            Segment::new(counts).color(ansi_color(2)),
+            Segment::new(" (staged)"),
+        ])
     }
 
     fn unstaged_line(counts: &str) -> Line {
-        Line::from(vec![text(counts).color(ansi_color(1)), text(" (unstaged)")])
+        Line::from(vec![
+            Segment::new(counts).color(ansi_color(1)),
+            Segment::new(" (unstaged)"),
+        ])
     }
 
     #[test]

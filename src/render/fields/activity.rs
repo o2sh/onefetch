@@ -2,7 +2,7 @@ use super::FieldView;
 use crate::data::fields::activity::Activity;
 use crate::render::RenderOptions;
 use crate::render::colors::ansi_color;
-use crate::render::text::{Line, text};
+use crate::render::text::{Line, Segment};
 
 const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
@@ -18,8 +18,8 @@ impl FieldView for Activity {
         };
         vec![Line::from(vec![
             // Green, like a contribution graph, whatever the language.
-            text(sparkline(&self.commits_by_month)).color(ansi_color(2)),
-            text(format!(" {summary}")),
+            Segment::new(sparkline(&self.commits_by_month)).color(ansi_color(2)),
+            Segment::new(format!(" {summary}")),
         ])]
     }
 
@@ -75,8 +75,8 @@ mod test {
         assert_eq!(
             activity.value(&RenderOptions::default()),
             vec![Line::from(vec![
-                text(bars).color(ansi_color(2)),
-                text(summary),
+                Segment::new(bars).color(ansi_color(2)),
+                Segment::new(summary),
             ])]
         );
     }

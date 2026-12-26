@@ -3,7 +3,7 @@ use crate::data::title::Title;
 use crate::render::RenderOptions;
 use crate::render::colors::{TextColors, ansi_color};
 use crate::render::fields::{FieldView, view};
-use crate::render::text::{Line, text};
+use crate::render::text::{Line, Segment};
 
 pub fn info_lines(info: &Info, options: &RenderOptions) -> Vec<Line> {
     let colors = TextColors::new(options, info.main_language);
@@ -26,7 +26,7 @@ fn title_lines(title: &Title, colors: &TextColors) -> Vec<Line> {
     if title.is_empty() {
         return Vec::new();
     }
-    let underline = text("-".repeat(title.width())).color(colors.underline);
+    let underline = Segment::new("-".repeat(title.width())).color(colors.underline);
     vec![title, Line::from(vec![underline])]
 }
 
@@ -37,11 +37,11 @@ fn title_line(title: &Title, colors: &TextColors) -> Line {
             continue;
         }
         if !segments.is_empty() {
-            segments.push(text(" "));
-            segments.push(text("~").color(colors.tilde).bold());
-            segments.push(text(" "));
+            segments.push(Segment::new(" "));
+            segments.push(Segment::new("~").color(colors.tilde).bold());
+            segments.push(Segment::new(" "));
         }
-        segments.push(text(part).color(colors.title).bold());
+        segments.push(Segment::new(part).color(colors.title).bold());
     }
     Line::from(segments)
 }
@@ -61,12 +61,12 @@ fn field_lines(field: &dyn FieldView, options: &RenderOptions, colors: &TextColo
         .map(|(i, line)| {
             let mut segments = if i == 0 {
                 vec![
-                    text(&key).color(colors.key).bold(),
-                    text(":").color(colors.separator).bold(),
-                    text(" "),
+                    Segment::new(&key).color(colors.key).bold(),
+                    Segment::new(":").color(colors.separator).bold(),
+                    Segment::new(" "),
                 ]
             } else {
-                vec![text(&indent)]
+                vec![Segment::new(&indent)]
             };
             for mut segment in line.0 {
                 // The value color, unless the field set another one.
@@ -81,7 +81,7 @@ fn field_lines(field: &dyn FieldView, options: &RenderOptions, colors: &TextColo
 /// The 8 standard terminal colors.
 fn color_blocks() -> Line {
     (0..8)
-        .map(|index| text("   ").background(ansi_color(index)))
+        .map(|index| Segment::new("   ").background(ansi_color(index)))
         .collect::<Vec<_>>()
         .into()
 }
@@ -130,12 +130,15 @@ mod test {
             field_lines(&field, &RenderOptions::default(), &colors),
             vec![
                 Line::from(vec![
-                    text("key").color(colors.key).bold(),
-                    text(":").color(colors.separator).bold(),
-                    text(" "),
-                    text("one").color(colors.value),
+                    Segment::new("key").color(colors.key).bold(),
+                    Segment::new(":").color(colors.separator).bold(),
+                    Segment::new(" "),
+                    Segment::new("one").color(colors.value),
                 ]),
-                Line::from(vec![text("     "), text("two").color(colors.value)]),
+                Line::from(vec![
+                    Segment::new("     "),
+                    Segment::new("two").color(colors.value)
+                ]),
             ]
         );
     }
@@ -158,11 +161,15 @@ mod test {
         assert_eq!(
             title_line(&title, &colors),
             Line::from(vec![
-                text("onefetch-committer-name").color(colors.title).bold(),
-                text(" "),
-                text("~").color(colors.tilde).bold(),
-                text(" "),
-                text("git version 2.37.2").color(colors.title).bold(),
+                Segment::new("onefetch-committer-name")
+                    .color(colors.title)
+                    .bold(),
+                Segment::new(" "),
+                Segment::new("~").color(colors.tilde).bold(),
+                Segment::new(" "),
+                Segment::new("git version 2.37.2")
+                    .color(colors.title)
+                    .bold(),
             ])
         );
     }
@@ -174,7 +181,9 @@ mod test {
         assert_eq!(
             title_line(&title, &colors),
             Line::from(vec![
-                text("onefetch-committer-name").color(colors.title).bold()
+                Segment::new("onefetch-committer-name")
+                    .color(colors.title)
+                    .bold()
             ])
         );
     }
@@ -190,8 +199,8 @@ mod test {
         assert_eq!(
             title_lines(&title("user", ""), &colors),
             vec![
-                Line::from(vec![text("user").color(colors.title).bold()]),
-                Line::from(vec![text("----").color(colors.underline)]),
+                Line::from(vec![Segment::new("user").color(colors.title).bold()]),
+                Line::from(vec![Segment::new("----").color(colors.underline)]),
             ]
         );
     }
@@ -202,8 +211,8 @@ mod test {
         assert_eq!(
             title_lines(&title("张三", ""), &colors),
             vec![
-                Line::from(vec![text("张三").color(colors.title).bold()]),
-                Line::from(vec![text("----").color(colors.underline)]),
+                Line::from(vec![Segment::new("张三").color(colors.title).bold()]),
+                Line::from(vec![Segment::new("----").color(colors.underline)]),
             ]
         );
     }

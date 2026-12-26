@@ -35,7 +35,7 @@
 //!
 
 use super::colors::DEFAULT;
-use super::text::{Line, text};
+use super::text::{Line, Segment};
 use owo_colors::DynColors;
 
 /// The lines of an ascii template, truncated to the correct width.
@@ -204,7 +204,7 @@ impl<'a> Tokens<'a> {
 
         let mut push_segment = |chars: &mut String, color| {
             if !chars.is_empty() {
-                segments.push(text(std::mem::take(chars)).color(color).bold());
+                segments.push(Segment::new(std::mem::take(chars)).color(color).bold());
             }
         };
 
@@ -227,7 +227,7 @@ impl<'a> Tokens<'a> {
 
         push_segment(&mut chars, color);
         if width > 0 {
-            segments.push(text(" ".repeat(width)));
+            segments.push(Segment::new(" ".repeat(width)));
         }
         Line::from(segments)
     }
@@ -276,7 +276,6 @@ fn char_token<'a>(s: &'a str) -> ParseResult<'a, Token> {
 mod test {
     use super::*;
     use crate::render::colors::ansi_color;
-    use crate::render::text::Segment;
 
     #[test]
     fn test_get_min_start_max_end() {
@@ -345,7 +344,9 @@ mod test {
     }
 
     fn ascii(art: &str, color: Option<u8>) -> Segment {
-        text(art).color(color.map_or(DEFAULT, ansi_color)).bold()
+        Segment::new(art)
+            .color(color.map_or(DEFAULT, ansi_color))
+            .bold()
     }
 
     #[test]
@@ -389,7 +390,11 @@ mod test {
 
         assert_eq!(
             Tokens("  {1} {5}  {9} a").render(4, 10, &colors()),
-            Line::from(vec![ascii(" ", Some(5)), ascii(" a", Some(9)), text("   ")])
+            Line::from(vec![
+                ascii(" ", Some(5)),
+                ascii(" a", Some(9)),
+                Segment::new("   ")
+            ])
         );
     }
 

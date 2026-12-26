@@ -12,16 +12,16 @@ pub struct Segment {
     pub bold: bool,
 }
 
-pub fn text(text: impl Into<String>) -> Segment {
-    Segment {
-        text: text.into(),
-        color: None,
-        background: None,
-        bold: false,
-    }
-}
-
 impl Segment {
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            color: None,
+            background: None,
+            bold: false,
+        }
+    }
+
     pub fn color(mut self, color: DynColors) -> Self {
         self.color = Some(color);
         self
@@ -59,12 +59,12 @@ impl From<Vec<Segment>> for Line {
 
 impl From<String> for Line {
     fn from(value: String) -> Self {
-        Self(vec![text(value)])
+        Self(vec![Segment::new(value)])
     }
 }
 
 impl From<&str> for Line {
     fn from(value: &str) -> Self {
-        Self(vec![text(value)])
+        Self(vec![Segment::new(value)])
     }
 }
