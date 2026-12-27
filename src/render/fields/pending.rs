@@ -1,16 +1,13 @@
 use super::FieldView;
 use crate::data::fields::pending::{FileChanges, Pending};
 use crate::render::RenderOptions;
-use crate::render::colors::ansi_color;
-use crate::render::text::{Line, Segment};
-use owo_colors::DynColors;
+use crate::render::text::Line;
 
 impl FieldView for Pending {
-    /// Same colors as `git status`: green for staged, red for unstaged.
     fn value(&self, options: &RenderOptions) -> Vec<Line> {
         [
-            changes_line(&self.staged, "staged", ansi_color(2), options),
-            changes_line(&self.unstaged, "unstaged", ansi_color(1), options),
+            changes_line(&self.staged, "staged", options),
+            changes_line(&self.unstaged, "unstaged", options),
         ]
         .into_iter()
         .flatten()
@@ -23,12 +20,7 @@ impl FieldView for Pending {
 }
 
 /// The counts with the letters of `git status --short`, or `None` without changes.
-fn changes_line(
-    changes: &FileChanges,
-    label: &str,
-    color: DynColors,
-    options: &RenderOptions,
-) -> Option<Line> {
+fn changes_line(changes: &FileChanges, label: &str, options: &RenderOptions) -> Option<Line> {
     let counts: Vec<String> = [
         (changes.modified, 'M'),
         (changes.added, 'A'),
@@ -40,12 +32,7 @@ fn changes_line(
     .map(|(count, letter)| format!("{}{letter}", options.number(count)))
     .collect();
 
-    (!counts.is_empty()).then(|| {
-        Line::from(vec![
-            Segment::new(counts.join(" ")).color(color),
-            Segment::new(format!(" ({label})")),
-        ])
-    })
+    (!counts.is_empty()).then(|| Line::from(format!("{} ({label})", counts.join(" "))))
 }
 
 #[cfg(test)]
@@ -54,17 +41,11 @@ mod test {
     use crate::render::format::NumberSeparator;
 
     fn staged_line(counts: &str) -> Line {
-        Line::from(vec![
-            Segment::new(counts).color(ansi_color(2)),
-            Segment::new(" (staged)"),
-        ])
+        Line::from(format!("{counts} (staged)"))
     }
 
     fn unstaged_line(counts: &str) -> Line {
-        Line::from(vec![
-            Segment::new(counts).color(ansi_color(1)),
-            Segment::new(" (unstaged)"),
-        ])
+        Line::from(format!("{counts} (unstaged)"))
     }
 
     #[test]

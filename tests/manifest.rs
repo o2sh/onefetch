@@ -52,3 +52,16 @@ fn should_detect_and_parse_pyproject_manifest() -> Result<()> {
     assert_eq!(pyproject_manifest.license, Some("MIT".into()));
     Ok(())
 }
+
+#[test]
+fn should_parse_npm_manifest_with_legacy_license_object() -> Result<()> {
+    let manifests = get_manifests("tests/fixtures/manifest/npm_legacy")?;
+    assert_eq!(manifests.len(), 1);
+    let npm_manifest = manifests.first().unwrap();
+    assert_eq!(npm_manifest.manifest_type, ManifestType::Npm);
+    assert_eq!(npm_manifest.name, Some(String::from("legacy_package")));
+    assert_eq!(npm_manifest.version, Some(String::from("2.0.0")));
+    assert_eq!(npm_manifest.number_of_dependencies, 1);
+    assert_eq!(npm_manifest.license, Some(String::from("MIT")));
+    Ok(())
+}

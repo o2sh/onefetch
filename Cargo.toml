@@ -2,7 +2,7 @@
 authors = ["o2sh <hjajiossama@gmail.com>"]
 edition = "2024"
 license = "MIT"
-version = "3.5.0"
+version = "3.6.0"
 repository = "https://github.com/o2sh/onefetch"
 categories = ["command-line-utilities"]
 description = "Command-line Git information tool"
@@ -99,7 +99,7 @@ enable-ansi-support = "0.3.1"
 [target.'cfg(not(windows))'.dependencies]
 base64 = "0.23.1"
 color_quant = "1.1.0"
-rustix = { version = "1.1.6", features = ["termios", "event"] }
+rustix = { version = "1.1.7", features = ["termios", "event"] }
 
 [profile.release]
 lto = true
