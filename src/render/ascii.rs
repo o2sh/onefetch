@@ -37,6 +37,7 @@
 use super::colors::DEFAULT;
 use super::text::{Line, Segment};
 use owo_colors::DynColors;
+use unicode_width::UnicodeWidthChar;
 
 /// The lines of an ascii template, truncated to the correct width.
 pub struct AsciiArt<'a> {
@@ -118,14 +119,21 @@ impl std::fmt::Display for Token {
     }
 }
 impl Token {
+    fn width(&self) -> usize {
+        match self {
+            Self::Color(_) => 0,
+            // Control characters are replaced by a visible placeholder before
+            // output, so reserve one column for them here as well.
+            Self::Char(chr) => chr.width().unwrap_or(1),
+            Self::Space => 1,
+        }
+    }
+
     fn is_solid(&self) -> bool {
         matches!(*self, Token::Char(_))
     }
     fn is_space(&self) -> bool {
         matches!(*self, Token::Space)
-    }
-    fn has_zero_width(&self) -> bool {
-        matches!(*self, Token::Color(_))
     }
 }
 
@@ -157,10 +165,7 @@ impl<'a> Tokens<'a> {
         let mut last_non_space = 0;
         let mut last = 0;
         for token in self {
-            if token.has_zero_width() {
-                continue;
-            }
-            last += 1;
+            last += token.width();
             if !token.is_space() {
                 last_non_space = last;
             }
@@ -177,8 +182,13 @@ impl<'a> Tokens<'a> {
         let mut width = end - start;
 
         self.filter(move |token| {
-            if start > 0 && !token.has_zero_width() {
-                start -= 1;
+            let token_width = token.width();
+            if start > 0 && token_width > 0 {
+                if token_width <= start {
+                    start -= token_width;
+                } else {
+                    start = 0;
+                }
                 return false;
             }
             true
@@ -187,9 +197,11 @@ impl<'a> Tokens<'a> {
             if width == 0 {
                 return false;
             }
-            if !token.has_zero_width() {
-                width -= 1;
+            let token_width = token.width();
+            if token_width > width {
+                return false;
             }
+            width -= token_width;
             true
         })
     }
@@ -211,7 +223,7 @@ impl<'a> Tokens<'a> {
         for token in self.truncate(start, end) {
             match token {
                 Token::Char(chr) => {
-                    width = width.saturating_sub(1);
+                    width = width.saturating_sub(Token::Char(chr).width());
                     chars.push(chr);
                 }
                 Token::Color(col) => {
@@ -336,6 +348,21 @@ mod test {
         assert_eq!(Tokens("     ").leading_spaces(), 5);
         assert_eq!(Tokens("     a;lksjf;a").leading_spaces(), 5);
         assert_eq!(Tokens("  {1} {5}  {9} a").leading_spaces(), 6);
+    }
+
+    #[test]
+    fn wide_unicode_characters_use_display_width() {
+        let mut art = AsciiArt::new("界\nxx", &[]);
+
+        assert_eq!(art.width(), 2);
+        assert_eq!(
+            art.next(),
+            Some(Line::from(vec![Segment::new("界").color(DEFAULT).bold()]))
+        );
+        assert_eq!(
+            art.next(),
+            Some(Line::from(vec![Segment::new("xx").color(DEFAULT).bold()]))
+        );
     }
 
     /// The 16 terminal colors, so that `{n}` is terminal color n.

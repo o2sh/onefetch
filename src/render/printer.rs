@@ -361,6 +361,23 @@ mod tests {
     }
 
     #[test]
+    fn test_info_longer_than_wide_ascii() {
+        let ascii = AsciiArt::new("{0}界", &[]);
+        let info = vec![Line::from("one"), Line::from("two")];
+
+        let lines = ascii_beside_info(ascii, info);
+
+        assert_eq!(
+            lines[1],
+            Line::from(vec![
+                Segment::new("  "),
+                Segment::new("   "),
+                Segment::new("two")
+            ])
+        );
+    }
+
+    #[test]
     fn test_paint() {
         let line = Line::from(vec![
             Segment::new("title").color(ansi_color(7)).bold(),
