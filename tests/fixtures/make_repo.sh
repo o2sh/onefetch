@@ -5,9 +5,7 @@ cd repo
 
 git init -q
 
-# BOTH NAME AND EMAIL ARE NEEDED FOR RECOGNITION
-git config --local --add "committer.name" "onefetch-committer-name"
-git config --local --add "committer.email" "onefetch-committer-email@onefetch.com"
+git config --local --add "user.name" "onefetch-committer-name"
 
 git remote add origin https://github.com/user/repo.git
 
