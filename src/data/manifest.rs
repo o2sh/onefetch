@@ -70,10 +70,12 @@ struct PackageJson {
     dependencies: HashMap<String, serde_json::Value>,
 }
 
-/// npm accepts `dependencies` values other than objects in practice (for example
-/// `"dependencies": null`), and only `npm ls` cares about the exact shape. Treat `null`
-/// as "no dependencies" instead of failing the whole manifest over a field that is
-/// otherwise unused here.
+/// Deserializes `null` into an empty map.
+//
+// npm accepts `dependencies` values other than objects in practice (for example
+// `"dependencies": null`), and only `npm ls` cares about the exact shape. Treat `null`
+// as "no dependencies" instead of failing the whole manifest over a field that is
+// otherwise unused here.
 fn deserialize_null_as_default<'de, D>(
     deserializer: D,
 ) -> Result<HashMap<String, serde_json::Value>, D::Error>
