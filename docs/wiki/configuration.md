@@ -2,7 +2,7 @@ Onefetch can read its options from a config file, so you don't have to type them
 
 ## Location
 
-Onefetch reads `~/.config/onefetch/config.jsonc`, or `$XDG_CONFIG_HOME/onefetch/config.jsonc` if `XDG_CONFIG_HOME` is set. This is the same on Linux, macOS and Windows. Nothing happens if the file doesn't exist.
+Onefetch reads `~/.config/onefetch/config.jsonc`, or `$XDG_CONFIG_HOME/onefetch/config.jsonc` if `XDG_CONFIG_HOME` is set. This is the same on Linux, macOS and Windows. Nothing happens if the file doesn't exist. If the file can't be read or isn't a valid config, onefetch prints a warning and runs as if the file didn't exist.
 
 To use another file, pass `--config <PATH>`.
 
