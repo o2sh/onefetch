@@ -38,7 +38,11 @@ impl Detector {
                         .map(OsStr::to_string_lossy)
                         .is_some_and(is_license_file)
             })
-            .filter_map(|entry| self.analyze(&fs::read(entry).ok()?))
+            .filter_map(|entry| {
+                fs::read(entry)
+                    .ok()
+                    .and_then(|contents| self.analyze(&contents))
+            })
             .collect::<Vec<_>>();
 
         licenses.sort();
