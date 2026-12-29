@@ -64,7 +64,8 @@ impl Config {
     }
 
     fn parse(text: &str) -> Result<Self> {
-        let mut text = text.to_owned();
+        // Some Windows editors and PowerShell save UTF-8 with a byte order mark.
+        let mut text = text.strip_prefix('\u{feff}').unwrap_or(text).to_owned();
         json_strip_comments::strip(&mut text)?;
         if text.trim().is_empty() {
             return Ok(Self::default());
@@ -159,6 +160,14 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_file_with_a_byte_order_mark() -> Result<()> {
+        let config = Config::parse("\u{feff}{\"number-of-authors\": 5}")?;
+        assert_eq!(config.number_of_authors, Some(5));
+        assert_eq!(Config::parse("\u{feff}")?.number_of_authors, None);
+        Ok(())
+    }
+
+    #[test]
     fn rejects_bad_options() {
         for text in [
             r#"{"nope": 1}"#,
@@ -172,6 +181,7 @@ mod tests {
             r#"{"text-colors": [1, 2, 3, 4, 5, 6, 7]}"#,
             r#"{"language-types": []}"#,
             "[]",
+            "\u{feff}[]",
         ] {
             assert!(Config::parse(text).is_err(), "accepted {text}");
         }
