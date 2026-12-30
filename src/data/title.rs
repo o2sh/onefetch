@@ -18,9 +18,9 @@ impl Title {
 }
 
 fn get_git_username(repo: &Repository) -> String {
-    repo.committer()
-        .and_then(Result::ok)
-        .map(|c| c.name.to_string())
+    repo.config_snapshot()
+        .string("user.name")
+        .map(|name| name.to_string())
         .unwrap_or_default()
 }
 

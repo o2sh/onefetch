@@ -4,9 +4,9 @@
 
 <p><img src="assets/onefetch.svg" height="100" alt="Onefetch logo"></p>
 
-[![Crates.io Version](https://img.shields.io/crates/v/onefetch)](https://crates.io/crates/onefetch)
-[![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/o2sh/onefetch/ci.yml)](https://github.com/o2sh/onefetch/actions/workflows/ci.yml)
-![MSRV](https://img.shields.io/crates/msrv/onefetch)
+[![Crates.io Version](https://img.shields.io/crates/v/onefetch?style=flat-square)](https://crates.io/crates/onefetch)
+[![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/o2sh/onefetch/ci.yml?style=flat-square)](https://github.com/o2sh/onefetch/actions/workflows/ci.yml)
+![MSRV](https://img.shields.io/crates/msrv/onefetch?style=flat-square)
 
 <h3>
 <a href="https://onefetch.dev/">Homepage</a> |

@@ -10,7 +10,7 @@ pub mod format;
 pub mod image;
 pub mod info;
 mod printer;
-pub mod style;
+pub mod text;
 
 pub use printer::Printer;
 

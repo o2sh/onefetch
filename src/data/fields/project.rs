@@ -26,23 +26,20 @@ impl Project {
 }
 
 fn get_repo_name(repo_url: &str, manifest: Option<&Manifest>) -> Result<String> {
-    if repo_url.is_empty() {
-        return Ok(String::default());
+    if !repo_url.is_empty() {
+        let url = gix::url::parse(repo_url)?;
+        let path = gix::path::from_bstr(url.path.as_bstr())?;
+        let repo_name = path
+            .file_name()
+            .map(OsStr::to_string_lossy)
+            .unwrap_or_default();
+        let repo_name = repo_name.strip_suffix(".git").unwrap_or(repo_name.as_ref());
+        if !repo_name.is_empty() {
+            return Ok(repo_name.to_owned());
+        }
     }
-    let url = gix::url::parse(repo_url)?;
-    let path = gix::path::from_bstr(url.path.as_bstr())?;
-    let repo_name = path
-        .file_name()
-        .map(OsStr::to_string_lossy)
-        .unwrap_or_default();
-    let repo_name = repo_name.strip_suffix(".git").unwrap_or(repo_name.as_ref());
 
-    if repo_name.is_empty() {
-        let repo_name_from_manifest = manifest.and_then(|m| m.name.clone()).unwrap_or_default();
-        Ok(repo_name_from_manifest)
-    } else {
-        Ok(repo_name.to_owned())
-    }
+    Ok(manifest.and_then(|m| m.name.clone()).unwrap_or_default())
 }
 
 fn get_number_of_tags(repo: &Repository) -> Result<usize> {
@@ -61,6 +58,7 @@ fn get_number_of_remote_branches(repo: &Repository) -> Result<usize> {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::data::manifest::ManifestType;
 
     #[test]
     fn test_get_repo_name_strips_only_git_suffix() -> Result<()> {
@@ -80,6 +78,32 @@ mod test {
     fn test_get_repo_name_when_no_remote() -> Result<()> {
         let repo_name = get_repo_name("", None)?;
         assert!(repo_name.is_empty());
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_get_repo_name_falls_back_to_manifest_when_no_remote() -> Result<()> {
+        let manifest = Manifest {
+            manifest_type: ManifestType::Cargo,
+            number_of_dependencies: 0,
+            name: Some("my-crate".into()),
+            description: None,
+            version: None,
+            license: None,
+        };
+
+        assert_eq!(get_repo_name("", Some(&manifest))?, "my-crate");
+        assert_eq!(
+            get_repo_name("https://github.com/o2sh/onefetch.git", Some(&manifest))?,
+            "onefetch"
+        );
+
+        let unnamed_manifest = Manifest {
+            name: None,
+            ..manifest
+        };
+        assert!(get_repo_name("", Some(&unnamed_manifest))?.is_empty());
 
         Ok(())
     }

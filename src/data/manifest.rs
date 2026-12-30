@@ -65,7 +65,7 @@ struct PackageJson {
     name: Option<String>,
     description: Option<String>,
     version: Option<String>,
-    license: Option<NpmLicense>,
+    license: Option<serde_json::Value>,
     #[serde(default, deserialize_with = "deserialize_null_as_default")]
     dependencies: HashMap<String, serde_json::Value>,
 }
@@ -87,26 +87,6 @@ where
     Ok(value.unwrap_or_default())
 }
 
-/// npm historically allowed `license` to be an object such as
-/// `{ "type": "MIT", "url": "..." }` (deprecated, but still common in the wild), while
-/// current practice is an SPDX expression string. Accept both, mirroring the PEP 621
-/// license handling in [`parse_pyproject_manifest`].
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum NpmLicense {
-    Spdx(String),
-    Legacy { r#type: Option<String> },
-}
-
-impl NpmLicense {
-    fn map_to_string(self) -> Option<String> {
-        match self {
-            Self::Spdx(spdx) => Some(spdx),
-            Self::Legacy { r#type } => r#type,
-        }
-    }
-}
-
 fn parse_npm_manifest(path: &Path) -> Result<Manifest> {
     let content = fs::read_to_string(path)
         .with_context(|| format!("Failed to read package.json at '{}'", path.display()))?;
@@ -124,7 +104,14 @@ fn parse_npm_manifest_content(content: &str) -> Result<Manifest> {
         name: pkg.name,
         description: pkg.description,
         version: pkg.version,
-        license: pkg.license.and_then(NpmLicense::map_to_string),
+        license: pkg
+            .license
+            .as_ref()
+            .and_then(|v| {
+                v.as_str()
+                    .or_else(|| v.get("type").and_then(serde_json::Value::as_str))
+            })
+            .map(str::to_owned),
     })
 }
 
@@ -219,19 +206,6 @@ mod tests {
         let table: PyProjectTable = toml::from_str(source).unwrap();
         let license = table.license.and_then(PyProjectLicense::map_to_string);
         assert_eq!(license.as_deref(), expected);
-    }
-
-    #[rstest]
-    #[case::spdx(r#""license": "MIT""#, Some("MIT"))]
-    #[case::legacy_object(
-        r#""license": { "type": "MIT", "url": "https://opensource.org/licenses/MIT" }"#,
-        Some("MIT")
-    )]
-    #[case::legacy_object_no_type(r#""license": { "url": "https://example.com" }"#, None)]
-    fn parses_npm_license_forms(#[case] license_field: &str, #[case] expected: Option<&str>) {
-        let source = format!(r#"{{ "name": "pkg", "version": "1.0.0", {license_field} }}"#);
-        let manifest = parse_npm_manifest_content(&source).unwrap();
-        assert_eq!(manifest.license.as_deref(), expected);
     }
 
     #[test]

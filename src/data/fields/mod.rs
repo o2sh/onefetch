@@ -63,7 +63,7 @@ pub enum FieldKind {
     Description,
     #[strum(message = "Current commit hash, branch and remote tracking branch")]
     Head,
-    #[strum(message = "Number of modified, added and deleted files not yet committed")]
+    #[strum(message = "Number of modified, added, deleted and renamed files not yet committed")]
     Pending,
     #[strum(message = "Latest tag, or the manifest version if there is no tag")]
     Version,
