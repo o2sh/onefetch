@@ -1,7 +1,6 @@
 use super::FieldView;
 use crate::data::fields::activity::Activity;
 use crate::render::RenderOptions;
-use crate::render::colors::ansi_color;
 use crate::render::text::{Line, Segment};
 
 const NO_COMMITS: char = '·';
@@ -10,7 +9,7 @@ const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
 impl FieldView for Activity {
     fn value(&self, options: &RenderOptions) -> Vec<Line> {
         vec![Line::from(vec![
-            Segment::new(sparkline(&self.commits_by_month)).color(ansi_color(7)),
+            Segment::new(sparkline(&self.commits_by_month)),
             Segment::new(format!(" {}", options.number(&self.total()))),
         ])]
     }
@@ -67,10 +66,7 @@ mod test {
         assert_eq!(activity.key(), key);
         assert_eq!(
             activity.value(&RenderOptions::default()),
-            vec![Line::from(vec![
-                Segment::new(bars).color(ansi_color(7)),
-                Segment::new(total),
-            ])]
+            vec![Line::from(vec![Segment::new(bars), Segment::new(total),])]
         );
     }
 }
