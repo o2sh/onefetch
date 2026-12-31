@@ -697,15 +697,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
-name = "enable-ansi-support"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea7457668b3da8a4b702f3d79e131aa3e81cd7e81cc95fb2d54fce9f182ecc77"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "encode_unicode"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2341,6 +2332,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 name = "onefetch"
 version = "3.6.0"
 dependencies = [
+ "anstream",
  "anyhow",
  "askalono",
  "base64",
@@ -2350,7 +2342,6 @@ dependencies = [
  "clap_complete",
  "color_quant",
  "criterion",
- "enable-ansi-support",
  "gix",
  "gix-testtools",
  "human-panic",

@@ -15,9 +15,6 @@ use strum::{EnumMessage, IntoEnumIterator};
 fn main() -> Result<()> {
     setup_panic!();
 
-    #[cfg(windows)]
-    enable_ansi_support::enable_ansi_support()?;
-
     let cli = Cli::parse();
 
     if cli.other.list_languages {
@@ -48,7 +45,7 @@ fn main() -> Result<()> {
 
     let printer = Printer::new(info, &render_options)?;
 
-    let mut writer = io::BufWriter::new(io::stdout());
+    let mut writer = io::BufWriter::new(anstream::stdout());
 
     printer.print(&mut writer)?;
 
