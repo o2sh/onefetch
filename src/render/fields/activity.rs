@@ -8,9 +8,13 @@ const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█']
 
 impl FieldView for Activity {
     fn value(&self, options: &RenderOptions) -> Vec<Line> {
+        let commits = match self.total() {
+            1 => "1 commit".to_string(),
+            n => format!("{} commits", options.number(&n)),
+        };
         vec![Line::from(vec![
             Segment::new(sparkline(&self.commits_by_month)),
-            Segment::new(format!(" {}", options.number(&self.total()))),
+            Segment::new(format!(" {commits}")),
         ])]
     }
 
@@ -53,9 +57,9 @@ mod test {
     }
 
     #[rstest]
-    #[case(vec![0; 12], "Activity (1y)", "············", " 0")]
-    #[case(vec![0, 1, 2, 0, 0, 4], "Activity (6m)", "·▂▄··█", " 7")]
-    #[case(vec![1, 0, 0], "Activity (3m)", "█··", " 1")]
+    #[case(vec![0; 12], "Activity (1y)", "············", " 0 commits")]
+    #[case(vec![0, 1, 2, 0, 0, 4], "Activity (6m)", "·▂▄··█", " 7 commits")]
+    #[case(vec![1, 0, 0], "Activity (3m)", "█··", " 1 commit")]
     fn test_display_activity(
         #[case] commits_by_month: Vec<usize>,
         #[case] key: &str,
