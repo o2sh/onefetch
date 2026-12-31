@@ -345,3 +345,28 @@ fn test_repo_without_code() -> Result<()> {
     let _info = build_info(&info_options).expect("no error");
     Ok(())
 }
+
+#[test]
+fn test_include_hidden_leaves_out_the_git_directory() -> Result<()> {
+    let repo = named_repo("make_repo_with_hooks.sh", "repo_with_hooks")?;
+    let cli: Cli = Cli {
+        input: repo.path().to_path_buf(),
+        info: InfoArgs {
+            include_hidden: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let (info_options, _) = options::new(cli, Config::default())?;
+    let info = serde_json::to_value(build_info(&info_options)?)?;
+    let lines_of_code = info["infoFields"]
+        .as_array()
+        .and_then(|fields| fields.iter().find_map(|field| field.get("LocInfo")));
+    // `main.rs` and `.github/ci.sh`, but not the hook in `.git/hooks`.
+    assert_eq!(
+        lines_of_code,
+        Some(&serde_json::json!({ "linesOfCode": 2 }))
+    );
+
+    Ok(())
+}
