@@ -4,44 +4,37 @@ use crate::render::RenderOptions;
 use crate::render::colors::ansi_color;
 use crate::render::text::{Line, Segment};
 
+const NO_COMMITS: char = '·';
 const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
 impl FieldView for Activity {
     fn value(&self, options: &RenderOptions) -> Vec<Line> {
-        let period = match self.commits_by_month.len() {
-            12 => "1y".to_string(),
-            months => format!("{months}m"),
-        };
-        let summary = match self.total() {
-            1 => format!("1 commit ({period})"),
-            n => format!("{} commits ({period})", options.number(&n)),
-        };
         vec![Line::from(vec![
-            // Green, like a contribution graph, whatever the language.
-            Segment::new(sparkline(&self.commits_by_month)).color(ansi_color(2)),
-            Segment::new(format!(" {summary}")),
+            Segment::new(sparkline(&self.commits_by_month)).color(ansi_color(7)),
+            Segment::new(format!(" {}", options.number(&self.total()))),
         ])]
     }
 
     fn key(&self) -> String {
-        "Activity".into()
+        match self.commits_by_month.len() {
+            12 => "Activity (1y)".into(),
+            months => format!("Activity ({months}m)"),
+        }
     }
 }
 
-/// One bar per month, scaled to the busiest month. Months without commits get
-/// the lowest bar and any month with commits at least the second lowest, so a
-/// single commit still shows.
+/// One bar per month, scaled to the busiest month. Months without commits get a
+/// dot instead of a bar.
 fn sparkline(counts: &[usize]) -> String {
     let max = counts.iter().copied().max().unwrap_or(0);
     counts
         .iter()
         .map(|&count| {
             if count == 0 {
-                return BARS[0];
+                return NO_COMMITS;
             }
-            let steps = BARS.len() - 1;
-            let level = (count * steps).div_ceil(max);
-            BARS[level]
+            let level = (count * BARS.len()).div_ceil(max);
+            BARS[level - 1]
         })
         .collect()
 }
@@ -52,31 +45,31 @@ mod test {
     use rstest::rstest;
 
     #[rstest]
-    #[case(&[0, 0, 0], "▁▁▁")]
-    #[case(&[0, 1, 7], "▁▂█")]
-    #[case(&[1, 100, 50], "▂█▅")]
+    #[case(&[0, 0, 0], "···")]
+    #[case(&[0, 1, 4, 8], "·▁▄█")]
+    #[case(&[1, 100, 50], "▁█▄")]
     #[case(&[3, 3, 3], "███")]
     fn test_sparkline(#[case] counts: &[usize], #[case] expected: &str) {
         assert_eq!(sparkline(counts), expected);
     }
 
     #[rstest]
-    #[case(vec![0; 12], "▁▁▁▁▁▁▁▁▁▁▁▁", " 0 commits (1y)")]
-    #[case(vec![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], "▁▁▁▁▁▁▁▁▁▁▁█", " 1 commit (1y)")]
-    #[case(vec![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2], "▁▁▁▁▁▁▁▁▁▁▅█", " 3 commits (1y)")]
-    #[case(vec![0, 1, 2, 0, 0, 4], "▁▃▅▁▁█", " 7 commits (6m)")]
-    #[case(vec![1, 0, 0], "█▁▁", " 1 commit (3m)")]
+    #[case(vec![0; 12], "Activity (1y)", "············", " 0")]
+    #[case(vec![0, 1, 2, 0, 0, 4], "Activity (6m)", "·▂▄··█", " 7")]
+    #[case(vec![1, 0, 0], "Activity (3m)", "█··", " 1")]
     fn test_display_activity(
         #[case] commits_by_month: Vec<usize>,
+        #[case] key: &str,
         #[case] bars: &str,
-        #[case] summary: &str,
+        #[case] total: &str,
     ) {
         let activity = Activity { commits_by_month };
+        assert_eq!(activity.key(), key);
         assert_eq!(
             activity.value(&RenderOptions::default()),
             vec![Line::from(vec![
-                Segment::new(bars).color(ansi_color(2)),
-                Segment::new(summary),
+                Segment::new(bars).color(ansi_color(7)),
+                Segment::new(total),
             ])]
         );
     }
