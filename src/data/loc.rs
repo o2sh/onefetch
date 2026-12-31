@@ -82,7 +82,12 @@ fn get_locs(
         hidden: Some(include_hidden),
         ..tokei::Config::default()
     };
-    let ignored: Vec<&str> = globs_to_exclude.iter().map(AsRef::as_ref).collect();
+    // `.git` is hidden too, but the hooks in it are not part of the project.
+    let ignored: Vec<&str> = globs_to_exclude
+        .iter()
+        .map(AsRef::as_ref)
+        .chain([".git"])
+        .collect();
     languages.get_statistics(&[&dir], &ignored, &tokei_config);
     languages
 }
