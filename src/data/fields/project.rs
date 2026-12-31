@@ -1,5 +1,5 @@
 use crate::data::manifest::Manifest;
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use gix::{Repository, bstr::ByteSlice};
 use serde::Serialize;
 use std::ffi::OsStr;

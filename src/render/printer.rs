@@ -10,7 +10,7 @@ use super::{RenderOptions, SerializationFormat};
 use crate::data::Info;
 use crate::language::Language;
 use ::image::DynamicImage;
-use anyhow::{Context, Result};
+use color_eyre::eyre::{Context, ContextCompat, Result};
 use owo_colors::{OwoColorize, Style};
 
 const CENTER_PAD_LENGTH: usize = 3;
@@ -419,7 +419,7 @@ mod tests {
             _lines: Vec<String>,
             _image: &DynamicImage,
             _colors: usize,
-        ) -> anyhow::Result<String> {
+        ) -> Result<String> {
             Ok("foo".to_string())
         }
     }

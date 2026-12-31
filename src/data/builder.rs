@@ -26,7 +26,7 @@ use crate::data::git::LatestTag;
 use crate::data::git::metrics::GitMetrics;
 use crate::dates;
 use crate::language::Language;
-use anyhow::{Context, Result};
+use color_eyre::eyre::{Context, Result};
 use gix::{ObjectId, Repository};
 use std::path::Path;
 

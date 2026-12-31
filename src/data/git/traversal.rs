@@ -1,6 +1,6 @@
 use super::identity::Identity;
 use super::metrics::GitMetrics;
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use gix::revision::walk::Sorting;
 use gix::traverse::commit::simple::CommitTimeOrder;
 use regex::Regex;

@@ -35,7 +35,7 @@ impl Identity {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anyhow::Result;
+    use color_eyre::eyre::Result;
     use rstest::rstest;
 
     #[rstest]

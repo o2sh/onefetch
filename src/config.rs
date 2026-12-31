@@ -3,7 +3,7 @@ use crate::language::{Language, LanguageType};
 use crate::render::format::NumberSeparator;
 use crate::render::image::ImageProtocol;
 use crate::render::{COLOR_RESOLUTIONS, SerializationFormat, When};
-use anyhow::{Context, Result, ensure};
+use color_eyre::eyre::{Context, Result, ensure};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::{env, fs};

@@ -1,6 +1,6 @@
 use crate::data::manifest::Manifest;
-use anyhow::{Result, bail};
 use askalono::{Store, TextData};
+use color_eyre::eyre::{Result, bail};
 use serde::Serialize;
 use std::path::Path;
 use std::{ffi::OsStr, fs};

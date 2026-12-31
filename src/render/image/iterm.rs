@@ -1,5 +1,5 @@
-use anyhow::Result;
 use base64::{Engine, engine};
+use color_eyre::eyre::Result;
 use image::{DynamicImage, imageops::FilterType};
 use rustix::termios::tcgetwinsize;
 use std::env;

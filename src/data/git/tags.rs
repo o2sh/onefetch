@@ -1,4 +1,4 @@
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use gix::{ObjectId, Repository};
 
 /// The tag on the most recent commit, taken as the latest release.

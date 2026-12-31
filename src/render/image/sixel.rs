@@ -1,4 +1,4 @@
-use anyhow::{Context as _, Result};
+use color_eyre::eyre::{Context as _, ContextCompat as _, Result};
 use color_quant::NeuQuant;
 use image::{
     DynamicImage, GenericImageView, ImageBuffer, Pixel, Rgb,

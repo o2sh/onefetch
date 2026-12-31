@@ -1,4 +1,4 @@
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use gix::Repository;
 use gix::Url;
 use gix::url::Scheme;

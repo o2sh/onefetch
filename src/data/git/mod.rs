@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use color_eyre::eyre::{ContextCompat, Result};
 use gix::Repository;
 use gix::bstr::ByteSlice;
 use std::path::PathBuf;

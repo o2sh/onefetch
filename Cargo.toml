@@ -36,12 +36,12 @@ assets = [
 
 [dependencies]
 anstream = "1.0.1"
-anyhow = "1.0.105"
 askalono = "0.5.0"
 byte-unit = "5.2.6"
 cargo_toml = "1.0.1"
 clap = { version = "4.6.10", features = ["derive"] }
 clap_complete = "4.6.12"
+color-eyre = { version = "0.6.5", default-features = false }
 gix = { version = "0.91.0", default-features = false, features = [
     "max-performance",
     "blob-diff",
@@ -50,9 +50,7 @@ gix = { version = "0.91.0", default-features = false, features = [
     "status",
     "sha1",
     "sha256",
-    "anyhow",
 ] }
-human-panic = "2.0.9"
 image = { version = "0.25.10", default-features = false, features = [
     "color_quant",
     "jpeg",
