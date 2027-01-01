@@ -39,8 +39,9 @@ impl Detector {
                         .is_some_and(is_license_file)
             })
             .filter_map(|entry| {
-                let contents = fs::read_to_string(entry).unwrap_or_default();
-                self.analyze(&contents)
+                fs::read(entry)
+                    .ok()
+                    .and_then(|contents| self.analyze(&contents))
             })
             .collect::<Vec<_>>();
 
@@ -52,8 +53,10 @@ impl Detector {
         Ok(licenses)
     }
 
-    fn analyze(&self, text: &str) -> Option<String> {
-        let matched = self.store.analyze(&TextData::from(text));
+    fn analyze(&self, contents: &[u8]) -> Option<String> {
+        // License files may use a legacy encoding, often for a name such as "André".
+        let text = String::from_utf8_lossy(contents);
+        let matched = self.store.analyze(&TextData::from(text.as_ref()));
 
         if matched.score >= MIN_THRESHOLD {
             Some(self.names(matched.name))
@@ -106,6 +109,14 @@ mod test {
         let detector = Detector::new()?;
         let license = detector.detect(Path::new("."), None)?;
         assert_eq!(license, vec!["MIT"]);
+        Ok(())
+    }
+
+    #[test]
+    fn test_analyze_license_not_utf8() -> Result<()> {
+        let mut contents = b"Copyright (c) 1998 Andr\xe9\n\n".to_vec();
+        contents.extend(fs::read("LICENSE.md")?);
+        assert_eq!(Detector::new()?.analyze(&contents), Some("MIT".to_owned()));
         Ok(())
     }
 
