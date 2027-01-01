@@ -4,6 +4,7 @@ use crate::render::format::NumberSeparator;
 use crate::render::image::ImageProtocol;
 use crate::render::{COLOR_RESOLUTIONS, SerializationFormat, When};
 use anyhow::{Context, Result, ensure};
+use regex::Regex;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -63,8 +64,22 @@ impl Config {
         Self::parse(&text).with_context(|| format!("Invalid config file `{}`", path.display()))
     }
 
+    /// Like [`Config::load`], but a config file that can't be read or isn't valid is ignored,
+    /// as if it didn't exist, and the error is printed as a warning. A `path` that doesn't
+    /// exist is still an error.
+    pub fn load_or_warn(path: Option<&Path>) -> Result<Self> {
+        match Self::load(path) {
+            Err(err) if path.is_none_or(Path::exists) => {
+                eprintln!("Warning: the config file is ignored. {err:#}");
+                Ok(Self::default())
+            }
+            result => result,
+        }
+    }
+
     fn parse(text: &str) -> Result<Self> {
-        let mut text = text.to_owned();
+        // Some Windows editors and PowerShell save UTF-8 with a byte order mark.
+        let mut text = text.strip_prefix('\u{feff}').unwrap_or(text).to_owned();
         json_strip_comments::strip(&mut text)?;
         if text.trim().is_empty() {
             return Ok(Self::default());
@@ -114,6 +129,9 @@ impl Config {
                 .is_none_or(|types| !types.is_empty()),
             "`language-types` takes at least one type"
         );
+        if let Some(regex) = &self.ignore_author {
+            Regex::new(regex).context("Invalid `ignore-author`")?;
+        }
         Ok(())
     }
 }
@@ -159,6 +177,14 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_file_with_a_byte_order_mark() -> Result<()> {
+        let config = Config::parse(concat!("\u{feff}", r#"{"number-of-authors": 5}"#))?;
+        assert_eq!(config.number_of_authors, Some(5));
+        assert_eq!(Config::parse("\u{feff}")?.number_of_authors, None);
+        Ok(())
+    }
+
+    #[test]
     fn rejects_bad_options() {
         for text in [
             r#"{"nope": 1}"#,
@@ -171,10 +197,30 @@ mod tests {
             r#"{"text-colors": [16]}"#,
             r#"{"text-colors": [1, 2, 3, 4, 5, 6, 7]}"#,
             r#"{"language-types": []}"#,
+            r#"{"ignore-author": "("}"#,
             "[]",
+            "\u{feff}[]",
         ] {
             assert!(Config::parse(text).is_err(), "accepted {text}");
         }
+    }
+
+    #[test]
+    fn ignores_an_invalid_file() -> Result<()> {
+        let path = env::temp_dir().join(format!("onefetch-config-{}.jsonc", std::process::id()));
+        for contents in [&br#"{"number-of-authors": "many"}"#[..], b"[]", b"\xff"] {
+            fs::write(&path, contents)?;
+            assert!(Config::load(Some(&path)).is_err());
+            assert_eq!(Config::load_or_warn(Some(&path))?.number_of_authors, None);
+        }
+        fs::write(&path, r#"{"number-of-authors": 5}"#)?;
+        assert_eq!(
+            Config::load_or_warn(Some(&path))?.number_of_authors,
+            Some(5)
+        );
+        fs::remove_file(&path)?;
+        assert!(Config::load_or_warn(Some(&path)).is_err());
+        Ok(())
     }
 
     #[test]

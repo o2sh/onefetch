@@ -37,7 +37,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let config = Config::load(cli.other.config.as_deref())?;
+    let config = Config::load_or_warn(cli.other.config.as_deref())?;
 
     let (info_options, render_options) = options::new(cli, config)?;
 
