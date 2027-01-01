@@ -100,16 +100,22 @@ fn anchor_glob(glob: &str, dir: &Path) -> String {
     if !glob.trim_end_matches('/').contains('/') {
         return glob.to_string();
     }
+    // Write `dir` as a glob: separators become `/` and glob characters are escaped.
     let mut root = String::new();
-    for c in dir.to_string_lossy().chars() {
-        if std::path::is_separator(c) {
-            root.push('/');
-        } else {
-            if "*?[]{}\\".contains(c) {
-                root.push('\\');
+    for chunk in dir.as_os_str().as_encoded_bytes().utf8_chunks() {
+        for c in chunk.valid().chars() {
+            if std::path::is_separator(c) {
+                root.push('/');
+            } else {
+                if "*?[]{}\\".contains(c) {
+                    root.push('\\');
+                }
+                root.push(c);
             }
-            root.push(c);
         }
+        // tokei only takes globs as `&str`, so a byte that is not valid UTF-8
+        // becomes `?`, which matches any single byte.
+        root.extend(chunk.invalid().iter().map(|_| '?'));
     }
     // Only the first slash marks the glob as anchored, the root keeps its own.
     format!(
@@ -305,6 +311,15 @@ mod test {
             "//home/me/\\[old\\] app/src/*.rs"
         );
         assert_eq!(anchor_glob("vendor/", dir), "vendor/");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn anchor_glob_keeps_the_length_of_a_directory_that_is_not_utf8() {
+        use std::os::unix::ffi::OsStrExt;
+        let dir = Path::new(std::ffi::OsStr::from_bytes(b"/home/Jos\xe9\xff/app"));
+
+        assert_eq!(anchor_glob("src/gen", dir), "//home/Jos??/app/src/gen");
     }
 
     #[test]
