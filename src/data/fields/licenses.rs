@@ -54,7 +54,6 @@ impl Detector {
     }
 
     fn analyze(&self, contents: &[u8]) -> Option<String> {
-        // License files may use a legacy encoding, often for a name such as "André".
         let text = String::from_utf8_lossy(contents);
         let matched = self.store.analyze(&TextData::from(text.as_ref()));
 
