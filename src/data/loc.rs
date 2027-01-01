@@ -1,5 +1,4 @@
 use crate::language::{Language, LanguageType};
-use std::cmp;
 use std::collections::HashMap;
 use std::path::Path;
 use strum::IntoEnumIterator;
@@ -10,7 +9,7 @@ pub fn get_main_language(loc_by_language: &[(Language, usize)]) -> Option<Langua
 
 /// Returns a vector of tuples containing all the languages detected inside the repository.
 /// Each tuple is composed of the language and its corresponding loc (lines of code).
-/// The vector is sorted by loc in descending order.
+/// The vector is sorted by LOC in descending order, then by language name.
 pub fn get_loc_by_language_sorted(
     dir: &Path,
     globs_to_exclude: &[String],
@@ -23,9 +22,16 @@ pub fn get_loc_by_language_sorted(
 }
 
 fn sort_by_loc(map: HashMap<Language, usize>) -> Vec<(Language, usize)> {
-    let mut vec: Vec<(Language, usize)> = map.into_iter().collect();
-    vec.sort_by_key(|b| cmp::Reverse(b.1));
-    vec
+    sort_languages(map.into_iter().collect())
+}
+
+fn sort_languages(mut languages: Vec<(Language, usize)>) -> Vec<(Language, usize)> {
+    languages.sort_by(|(a_language, a_loc), (b_language, b_loc)| {
+        b_loc
+            .cmp(a_loc)
+            .then_with(|| a_language.to_string().cmp(&b_language.to_string()))
+    });
+    languages
 }
 
 fn get_loc_by_language(languages: &tokei::Languages) -> Option<HashMap<Language, usize>> {
@@ -208,6 +214,24 @@ mod test {
         let actual_order: Vec<_> = sorted_map.into_iter().collect();
 
         assert_eq!(expected_order, actual_order);
+    }
+
+    #[test]
+    fn test_get_loc_by_language_sorted_breaks_ties_by_name() {
+        let sorted = sort_languages(vec![
+            (Language::Rust, 10),
+            (Language::Python, 10),
+            (Language::Go, 10),
+        ]);
+
+        assert_eq!(
+            sorted,
+            vec![
+                (Language::Go, 10),
+                (Language::Python, 10),
+                (Language::Rust, 10),
+            ]
+        );
     }
 
     #[test]
