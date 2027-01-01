@@ -1,4 +1,4 @@
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use image::DynamicImage;
 
 #[derive(clap::ValueEnum, Clone, PartialEq, Eq, Debug, serde::Deserialize)]

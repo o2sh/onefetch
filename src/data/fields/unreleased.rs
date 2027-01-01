@@ -1,5 +1,5 @@
 use crate::data::git::LatestTag;
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use gix::Repository;
 use serde::Serialize;
 

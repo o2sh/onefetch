@@ -5,7 +5,7 @@ use self::git::{
 use self::manifest::get_manifests;
 use self::title::Title;
 use crate::language::{Language, LanguageType};
-use anyhow::{Context, Result, bail};
+use color_eyre::eyre::{Context, ContextCompat, Result, bail};
 use regex::Regex;
 use serde::Serialize;
 use std::path::PathBuf;

@@ -1,7 +1,7 @@
-use anyhow::Result;
 use clap::{CommandFactory, Parser};
 use clap_complete::{Generator, generate};
-use human_panic::setup_panic;
+use color_eyre::config::{HookBuilder, Theme};
+use color_eyre::eyre::Result;
 use onefetch::cli::Cli;
 use onefetch::config::Config;
 use onefetch::data::manifest::ManifestType;
@@ -13,7 +13,7 @@ use std::io;
 use strum::{EnumMessage, IntoEnumIterator};
 
 fn main() -> Result<()> {
-    setup_panic!();
+    install_error_hook()?;
 
     let cli = Cli::parse();
 
@@ -74,4 +74,12 @@ fn print_completions<G: Generator>(generator: G) {
     let mut cmd = Cli::command();
     let name = cmd.get_name().to_string();
     generate(generator, &mut cmd, name, &mut io::stdout());
+}
+
+fn install_error_hook() -> Result<()> {
+    let mut builder = HookBuilder::default();
+    if anstream::stderr().current_choice() == anstream::ColorChoice::Never {
+        builder = builder.theme(Theme::new());
+    }
+    builder.install()
 }

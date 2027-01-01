@@ -1,4 +1,4 @@
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use onefetch::data::manifest::{ManifestType, get_manifests};
 
 #[test]

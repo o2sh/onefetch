@@ -1,5 +1,5 @@
-use anyhow::{Context as _, Result};
 use base64::{Engine, engine};
+use color_eyre::eyre::{Context as _, Result};
 use image::{DynamicImage, imageops::FilterType};
 
 use rustix::event::{PollFd, PollFlags, Timespec, poll};

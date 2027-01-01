@@ -1,4 +1,4 @@
-use anyhow::Result;
+use color_eyre::eyre::Result;
 use gix::bstr::BString;
 use gix::diff::Options;
 use gix::diff::tree_with_rewrites::Change;

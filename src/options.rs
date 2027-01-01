@@ -4,7 +4,7 @@ use crate::data::InfoOptions;
 use crate::language::LanguageType;
 use crate::render::format::NumberSeparator;
 use crate::render::{RenderOptions, When};
-use anyhow::{Context, Result};
+use color_eyre::eyre::{Context, Result};
 use regex::Regex;
 use std::env;
 
