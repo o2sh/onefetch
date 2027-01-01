@@ -1,4 +1,4 @@
-.PHONY: install build uninstall clean release-mac release-win release-linux release-deb
+.PHONY: install build uninstall clean release-mac release-win release-win-arm64 release-linux release-deb
 
 install:
 	cargo install --path . --locked
@@ -21,6 +21,12 @@ release-win:
 	mkdir -p release
 	tar -C ./target/release/ -czvf ./release/onefetch-win.tar.gz ./onefetch.exe
 	iscc.exe -DMyAppVersion=${TAG_NAME} ./.github/workflows/windows-installer.iss
+
+release-win-arm64: TAG_NAME = $$(git describe --abbrev=0 --tags)
+release-win-arm64:
+	mkdir -p release
+	tar -C ./target/release/ -czvf ./release/onefetch-win-arm64.tar.gz ./onefetch.exe
+	iscc.exe -DMyAppVersion=${TAG_NAME} -DMyAppArch=arm64 ./.github/workflows/windows-installer.iss
 
 release-linux:
 	mkdir -p release

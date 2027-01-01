@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -40,6 +40,10 @@ jobs:
         if: matrix.os == 'windows-latest'
         run: make release-win
 
+      - name: Package release for Windows ARM64
+        if: matrix.os == 'windows-11-arm'
+        run: make release-win-arm64
+
       - name: Publish to GitHub
         uses: softprops/action-gh-release@v3
         with:
@@ -47,13 +51,18 @@ jobs:
           files: |
             ./release/*.tar.gz
             ./release/*.deb
-            ./onefetch-setup.exe
+            ./onefetch-setup*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  winget:
+    name: Publish to WinGet
+    needs: deploy
+    runs-on: windows-latest
+
+    steps:
       - name: Publish to WinGet
         uses: vedantmgoyal9/winget-releaser@main
-        if: matrix.os == 'windows-latest'
         with:
           identifier: o2sh.onefetch
           installers-regex: '\.exe$'
