@@ -28,7 +28,7 @@ fn get_git_version() -> String {
     let version = std::process::Command::new("git").arg("--version").output();
 
     match version {
-        Ok(v) => String::from_utf8_lossy(&v.stdout).replace('\n', ""),
+        Ok(v) => String::from_utf8_lossy(&v.stdout).trim_end().to_string(),
         Err(_) => String::new(),
     }
 }
