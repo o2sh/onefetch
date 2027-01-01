@@ -8,3 +8,6 @@
 result
 **/generated-*
 **/.idea
+.claude/skills/
+.agents/skills/
+skills-lock.json
